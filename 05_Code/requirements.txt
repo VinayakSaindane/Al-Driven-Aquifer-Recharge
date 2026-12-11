@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+geopandas
+shapely
+pyproj
+pandas
+numpy
+scikit-learn
+xgboost
+shap
+joblib

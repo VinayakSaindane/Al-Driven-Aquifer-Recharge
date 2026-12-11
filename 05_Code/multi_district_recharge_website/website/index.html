@@ -1,0 +1,2609 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Konkan Krishi AI (कोकण कृषी AI) - Dynamic Aquifer & Farm Intelligence</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #064e3b;
+  --primary-light: #047857;
+  --primary-accent: #10b981;
+  --surface: #ffffff;
+  --bg-page: #f8fafc;
+  --border: #e2e8f0;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --warning: #d97706;
+  --warning-bg: #fffbeb;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --info: #0284c7;
+  --info-bg: #f0f9ff;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Header */
+header {
+  background: var(--primary);
+  color: #fff;
+  padding: 10px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid var(--primary-accent);
+  flex-shrink: 0;
+}
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header-logo {
+  font-size: 26px;
+  background: rgba(255, 255, 255, 0.15);
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.header-title h1 {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.header-title p {
+  font-size: 12px;
+  opacity: 0.9;
+  font-weight: 400;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.live-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(234, 88, 12, 0.2);
+  border: 1px solid rgba(234, 88, 12, 0.5);
+  color: #ffedd5;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  background-color: #f97316;
+  border-radius: 50%;
+  animation: pulse 1.8s infinite;
+}
+@keyframes pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(249, 115, 22, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+}
+.btn-lang {
+  background: #ffffff;
+  color: var(--primary);
+  border: 2px solid #a7f3d0;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.btn-lang:hover {
+  background: #f0fdf4;
+  transform: scale(1.04);
+}
+
+/* App Container */
+.app-container {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.section-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.form-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  display: flex;
+  justify-content: space-between;
+}
+.form-select, .form-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  font-family: inherit;
+  font-size: 13px;
+  background: #fff;
+  transition: border 0.15s ease;
+}
+.form-select:focus, .form-input:focus {
+  outline: none;
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.15);
+}
+.land-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.land-calc-badge {
+  background: #f0fdf4;
+  border: 1px dashed var(--primary-accent);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  color: var(--primary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+.chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+.chip:hover, .chip.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+/* Primary Action Button: Generate */
+.btn-generate-main {
+  width: 100%;
+  margin-top: 10px;
+  margin-bottom: 4px;
+  padding: 13px 16px;
+  background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 4px 14px rgba(6, 78, 59, 0.35);
+  transition: all 0.2s ease;
+}
+.btn-generate-main:hover {
+  background: linear-gradient(135deg, #047857 0%, #059669 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(6, 78, 59, 0.45);
+}
+.btn-generate-main:active {
+  transform: translateY(1px);
+}
+.btn-generate-main .btn-icon {
+  font-size: 20px;
+}
+.btn-generate-main .btn-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.25;
+}
+.btn-generate-main .btn-text small {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.95;
+}
+
+/* Climate Box */
+.climate-box {
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: var(--radius-sm);
+  padding: 10px;
+}
+.scenario-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 5px;
+  margin-top: 6px;
+}
+.scen-btn {
+  padding: 6px 4px;
+  font-size: 10.5px;
+  text-align: center;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.scen-btn:hover {
+  border-color: #94a3b8;
+}
+.scen-btn.active {
+  background: #c2410c;
+  color: #fff;
+  border-color: #c2410c;
+}
+
+/* Right Content */
+.main-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Top Live Strip */
+.top-status-bar {
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.status-item .label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.status-item .val {
+  font-weight: 700;
+  color: var(--text-main);
+}
+.status-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--border);
+}
+
+/* Split Pane: Map & Intelligence */
+.split-view {
+  display: grid;
+  grid-template-columns: 46% 54%;
+  flex: 1;
+  overflow: hidden;
+}
+#map-container {
+  height: 100%;
+  width: 100%;
+  position: relative;
+}
+.map-top-bar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  z-index: 1000;
+  pointer-events: none;
+}
+.map-btn-group {
+  display: flex;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(6px);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+}
+.map-ctrl-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.2s;
+}
+.map-ctrl-btn:hover {
+  background: #f1f5f9;
+  color: #047857;
+}
+.map-ctrl-btn.active {
+  background: #047857;
+  color: #ffffff;
+}
+.map-parcel-pill {
+  position: absolute;
+  top: 60px;
+  left: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(6px);
+  border: 1.5px solid #047857;
+  border-radius: 8px;
+  padding: 8px 14px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  z-index: 999;
+  pointer-events: auto;
+  max-width: 90%;
+}
+.map-draw-banner {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  z-index: 1001;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  text-align: center;
+}
+.btn-draw-action {
+  border: none;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.map-legend {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(4px);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  font-size: 11px;
+  z-index: 999;
+  max-width: 250px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* Results Pane */
+.results-pane {
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: all 0.3s ease;
+}
+.pulse-updated {
+  animation: cardHighlight 0.6s ease-out;
+}
+@keyframes cardHighlight {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+  50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0.2); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+/* Aquifer Feature Card */
+.aquifer-card {
+  background: linear-gradient(to bottom right, #f0fdf4, #ecfdf5);
+  border: 1.5px solid #a7f3d0;
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+.aquifer-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+.aquifer-card-top h3 {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--primary);
+}
+.aquifer-badge {
+  background: #064e3b;
+  color: #fff;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.aquifer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: #fff;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #d1fae5;
+  margin-bottom: 10px;
+  font-size: 11.5px;
+}
+.aquifer-grid div strong {
+  display: block;
+  font-size: 12px;
+  color: #064e3b;
+  margin-top: 1px;
+}
+.aquifer-text {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #334155;
+}
+
+/* Tabs */
+.tabs-header {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+  overflow-x: auto;
+}
+.tab-btn {
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.tab-btn:hover {
+  background: #f1f5f9;
+  color: var(--text-main);
+}
+.tab-btn.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* Card */
+.card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.card-header h3 {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.stat-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+.stat-box .stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.stat-box .stat-val {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-top: 2px;
+}
+.stat-box.highlight {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+.stat-box.highlight .stat-val {
+  color: #047857;
+}
+
+/* Crop & Subsidy Items */
+.crop-card {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.crop-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+.crop-card-top h4 {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--primary);
+}
+.crop-badge {
+  background: #e0e7ff;
+  color: #3730a3;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.crop-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  font-size: 12px;
+  margin-top: 8px;
+  background: #fff;
+  padding: 8px;
+  border-radius: 6px;
+}
+.crop-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #475569;
+  background: #fffbeb;
+  border-left: 3px solid #f59e0b;
+  padding: 6px 10px;
+  border-radius: 0 4px 4px 0;
+}
+
+.subsidy-item {
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #10b981;
+  background: #fff;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 10px;
+}
+.subsidy-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.subsidy-amount {
+  font-size: 15px;
+  font-weight: 800;
+  color: #047857;
+}
+
+/* Official Government Application Letter Styles */
+.official-letter-doc {
+  background: #ffffff;
+  border: 2px solid #064e3b;
+  border-radius: 8px;
+  padding: 22px;
+  font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+  color: #0f172a;
+  box-shadow: var(--shadow-md);
+  line-height: 1.5;
+}
+.letter-header {
+  text-align: center;
+  border-bottom: 2px double #064e3b;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+.letter-gov-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: #064e3b;
+}
+.letter-form-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1e293b;
+  background: #ecfdf5;
+  padding: 4px 12px;
+  display: inline-block;
+  border-radius: 4px;
+  margin-top: 5px;
+}
+.letter-to-block {
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.letter-subject {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #064e3b;
+  background: #f1f5f9;
+  padding: 8px 12px;
+  border-left: 4px solid #047857;
+  margin-bottom: 14px;
+}
+.letter-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 14px;
+  font-size: 12px;
+}
+.letter-table th, .letter-table td {
+  border: 1px solid #cbd5e1;
+  padding: 7px 10px;
+  text-align: left;
+}
+.letter-table th {
+  background: #f8fafc;
+  font-weight: 700;
+  color: #334155;
+  width: 38%;
+}
+.letter-declaration {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #475569;
+  margin-bottom: 20px;
+}
+.letter-sign-block {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 24px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+@media (max-width: 1024px) {
+  .app-container { grid-template-columns: 1fr; height: auto; }
+  .split-view { grid-template-columns: 1fr; height: auto; }
+  #map-container { height: 350px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-brand">
+    <div class="header-logo">🌿</div>
+    <div class="header-title">
+      <h1 id="txt-app-title">कोकण कृषी AI <span style="font-size: 13px; font-weight: 400; opacity: 0.9;">(Konkan Krishi AI)</span></h1>
+      <p id="txt-app-subtitle">कोकणातील शेतकऱ्यांसाठी १००% थेट हवामान, भूजल व शेततळे सल्ला प्रणाली</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <div class="live-pill" id="enso-badge">
+      <div class="pulse-dot"></div>
+      <span id="txt-enso-status">Strong El Niño (+2.16 ONI) - Active</span>
+    </div>
+    <button class="btn-lang" onclick="toggleLanguage()" id="btn-lang-toggle">English (EN)</button>
+  </div>
+</header>
+
+<div class="app-container">
+  <!-- Left Panel: Farmer Intake & Controls -->
+  <aside class="sidebar">
+    <div class="section-title" id="txt-sec-intake">📍 १. शेतकरी जमीन व स्थान माहिती (Intake)</div>
+
+    <!-- District Selector -->
+    <div class="form-group">
+      <label class="form-label" id="lbl-district">
+        <span>जिल्हा (District)</span>
+      </label>
+      <select class="form-select" id="select-district" onchange="onDistrictChange()">
+        <option value="Ratnagiri" selected>रत्नागिरी (Ratnagiri)</option>
+        <option value="Sindhudurg">सिंधुदुर्ग (Sindhudurg)</option>
+        <option value="Raigarh">रायगड (Raigad)</option>
+        <option value="Thane">ठाणे (Thane)</option>
+        <option value="Palghar">पालघर (Palghar)</option>
+      </select>
+    </div>
+
+    <!-- Taluka Selector -->
+    <div class="form-group">
+      <label class="form-label" id="lbl-taluka">
+        <span>तालुका / गाव (Taluka / Village)</span>
+      </label>
+      <select class="form-select" id="select-taluka" onchange="onTalukaChange()">
+        <!-- Populated dynamically -->
+      </select>
+    </div>
+
+    <!-- Landholding (Acres & Gunthas) -->
+    <div class="form-group">
+      <label class="form-label" id="lbl-landholding">
+        <span>जमीन क्षेत्र (Landholding)</span>
+        <span style="font-weight: 700; color: var(--primary); font-size: 11px;">१ एकर = ४० गुंठे</span>
+      </label>
+      <div class="land-inputs">
+        <div>
+          <small style="font-size: 11px; color: var(--text-muted); font-weight: 700;">एकर (Acres)</small>
+          <input type="number" class="form-input" id="input-acres" value="2" min="0" max="200" step="0.5" oninput="onLandInputChange()">
+        </div>
+        <div>
+          <small style="font-size: 11px; color: var(--text-muted); font-weight: 700;">गुंठे (Gunthas)</small>
+          <input type="number" class="form-input" id="input-gunthas" value="20" min="0" max="39" step="1" oninput="onLandInputChange()">
+        </div>
+      </div>
+      <div class="land-calc-badge" id="badge-total-area">
+        <span>एकूण क्षेत्र: <strong>२.५० एकर</strong></span>
+        <span>(१०० गुंठे = १०,११७ चौ.मी.)</span>
+      </div>
+      <div class="preset-chips">
+        <div class="chip" onclick="setAcreage(0, 10, this)">१० गुंठे (पाव एकर)</div>
+        <div class="chip" onclick="setAcreage(0, 20, this)">२० गुंठे (अर्धा एकर)</div>
+        <div class="chip" onclick="setAcreage(1, 0, this)">१ एकर (४० गुंठे)</div>
+        <div class="chip active" onclick="setAcreage(2, 20, this)">२.५ एकर (अडीच एकर)</div>
+        <div class="chip" onclick="setAcreage(5, 0, this)">५ एकर (पाच एकर)</div>
+        <div class="chip" onclick="setAcreage(10, 0, this)">१० एकर (मोठी बाग)</div>
+      </div>
+    </div>
+
+    <!-- Water Assets -->
+    <div class="form-group">
+      <label class="form-label" id="lbl-water-source">
+        <span>उपलब्ध पाणी स्त्रोत (Water Asset)</span>
+      </label>
+      <select class="form-select" id="select-water" onchange="runReactiveCalculation()">
+        <option value="rainfed" selected>🚫 पाण्याचा स्त्रोत नाही / कोरडवाहू (No Water Asset - Rainfed)</option>
+        <option value="plan_new_well">🎯 नवीन विहीर / बोअरवेल खोदण्याचे नियोजन (Plan to Tap Aquifer)</option>
+        <option value="open_well">🪣 विद्यमान कच्ची / पक्की विहीर (Existing Open Well - ६ ते १२ मी)</option>
+        <option value="borewell">⚙️ विद्यमान कूपनलिका / बोअरवेल (Existing Borewell - ३५ ते ७० मी)</option>
+        <option value="farm_pond">💧 विद्यमान शेततळे (Existing Farm Pond)</option>
+        <option value="river_lift">🌊 नदी / ओढा उपसा (River Lift)</option>
+      </select>
+    </div>
+
+    <!-- Season Selector -->
+    <div class="form-group">
+      <label class="form-label" id="lbl-season">
+        <span>हंगाम (Crop Season)</span>
+      </label>
+      <select class="form-select" id="select-season" onchange="runReactiveCalculation()">
+        <option value="kharif" selected>खरीप हंगाम (भात / नाचणी)</option>
+        <option value="rabi">रब्बी हंगाम (वाल / कुळीथ / भाजीपाला)</option>
+        <option value="perennial">बारमाही फळबाग (हापूस आंबा / काजू)</option>
+      </select>
+    </div>
+
+    <!-- THE GENERATE BUTTON: High prominence & explicit feedback -->
+    <button class="btn-generate-main" id="btn-generate-main" onclick="onGenerateBtnClick()">
+      <span class="btn-icon">⚡</span>
+      <span class="btn-text">
+        <strong id="txt-generate-title">शेती व भूजल विश्लेषण तयार करा</strong>
+        <small id="txt-generate-sub">Generate Farm & Aquifer Intelligence</small>
+      </span>
+    </button>
+
+    <!-- Live El Niño Climate Scenario -->
+    <div class="climate-box">
+      <div style="font-size: 12px; font-weight: 800; color: #9a3412;" id="txt-scenario-head">
+        ⚡ हवामान स्थिती (Climate Scenario)
+      </div>
+      <div style="font-size: 11px; color: #7c2d12; margin-top: 2px;" id="txt-scenario-subtitle">
+        सध्याची स्थिती: एल निनो सक्रिय (Strong El Niño)
+      </div>
+      <div class="scenario-btns">
+        <div class="scen-btn active" id="btn-scen-elnino" onclick="setClimateScenario('elnino')">🚨 एल निनो<br><small>२५% कमी पाऊस</small></div>
+        <div class="scen-btn" id="btn-scen-normal" onclick="setClimateScenario('normal')">🌤️ सरासरी पाऊस<br><small>१००% पाऊस</small></div>
+        <div class="scen-btn" id="btn-scen-severe" onclick="setClimateScenario('severe')">🌵 तीव्र दुष्काळ<br><small>४५% कमी पाऊस</small></div>
+      </div>
+    </div>
+
+    <!-- Print Dossier Button -->
+    <button class="scen-btn" onclick="exportDossierReport()" style="width: 100%; padding: 10px; background: #fff; border: 1.5px solid #cbd5e1; font-size: 13px; font-weight: 700; color: var(--primary); cursor: pointer; border-radius: 8px;">
+      🖨️ संपूर्ण शेतकरी सल्ला अहवाल प्रिंट करा
+    </button>
+  </aside>
+
+  <!-- Right Panel: Map & Dynamic Intelligence -->
+  <main class="main-content">
+    <!-- Top Live Strip -->
+    <div class="top-status-bar">
+      <div class="status-item">
+        <span class="label" id="txt-strip-loc">स्थान (Location):</span>
+        <span class="val" id="strip-location">रत्नागिरी, रत्नागिरी (२.५० एकर)</span>
+      </div>
+      <div class="status-divider"></div>
+      <div class="status-item">
+        <span class="label" id="txt-strip-soil">जमीन प्रकार (Soil):</span>
+        <span class="val" id="strip-soil">जांभा तांबडी जमीन (Laterite)</span>
+      </div>
+      <div class="status-divider"></div>
+      <div class="status-item">
+        <span class="label" id="txt-strip-temp">हवामान (Weather):</span>
+        <span class="val" id="strip-weather">२८.५°C (दमट हवा)</span>
+      </div>
+      <div class="status-divider"></div>
+      <div class="status-item">
+        <span class="label" id="txt-strip-moist">मातीतील ओलावा (Moisture):</span>
+        <span class="val" id="strip-moisture">०.२२ m³/m³</span>
+      </div>
+      <div class="status-divider"></div>
+      <div class="status-item">
+        <span class="label" id="txt-strip-enso">हवामान प्रभाव:</span>
+        <span class="val" id="strip-enso" style="color: #ea580c;">एल निनो सक्रिय</span>
+      </div>
+    </div>
+
+    <!-- Split Pane: Map + Detailed Results -->
+    <div class="split-view">
+      <div id="map-container">
+        <!-- Map Floating Controls & Toolbar -->
+        <div class="map-top-bar">
+          <div class="map-btn-group">
+            <button class="map-ctrl-btn active" id="btn-map-sat" onclick="switchBaseLayer('satellite')">🛰️ उपग्रह (Satellite)</button>
+            <button class="map-ctrl-btn" id="btn-map-osm" onclick="switchBaseLayer('streets')">🗺️ रस्ते (Street Map)</button>
+          </div>
+          <div class="map-btn-group">
+            <button class="map-ctrl-btn" id="btn-map-draw" onclick="toggleCustomDrawMode()">✏️ स्वतःची जमीन आखा (Draw Land)</button>
+            <button class="map-ctrl-btn" id="btn-map-recenter" onclick="resetToAutoPlot()">🎯 जमिनीवर झूम (Zoom Plot)</button>
+          </div>
+        </div>
+
+        <!-- Floating Plotted Farm Parcel Info Pill -->
+        <div class="map-parcel-pill" id="map-parcel-pill">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <strong style="color: #064e3b; font-size: 12px;" id="pill-title">📍 आखलेले शेतजमीन क्षेत्र (Cadastral Farm Plot)</strong>
+            <span class="badge" style="background:#ecfdf5; color:#047857; font-size:10.5px; font-weight:800;" id="pill-scale-badge">१००% स्केलवर आखणी</span>
+          </div>
+          <div style="font-size: 11.5px; color: #334155; margin-top: 3px; display: flex; flex-wrap: wrap; gap: 10px;">
+            <span>क्षेत्र: <strong id="pill-plot-area" style="color: #047857;">२.५० एकर (१०० गुंठे)</strong></span>
+            <span>आकार: <strong id="pill-plot-dims">११२ मी × ९० मी</strong></span>
+            <span>परिमिती: <strong id="pill-plot-perim">४०४ मी</strong></span>
+          </div>
+        </div>
+
+        <!-- Custom Boundary Drawing Banner -->
+        <div class="map-draw-banner" id="map-draw-banner" style="display: none;">
+          <div>🖱️ <strong>जमीन सीमांकन:</strong> नकाशावर शेताच्या कोपऱ्यांवर क्लिक करा. पूर्ण झाल्यावर खालील बटण दाबा.</div>
+          <div style="display: flex; justify-content: center; gap: 6px; margin-top: 6px;">
+            <button class="btn-draw-action" style="background:#047857; color:#fff;" onclick="finishCustomDraw()">✅ सीमा निश्चित करा (Confirm)</button>
+            <button class="btn-draw-action" style="background:#ef4444; color:#fff;" onclick="cancelCustomDraw()">❌ रद्द करा (Cancel)</button>
+          </div>
+        </div>
+
+        <div class="map-legend">
+          <div style="font-weight: 800; margin-bottom: 4px;" id="txt-legend-title">नकाशा निर्देशक (Map Legend)</div>
+          <div class="legend-item"><div class="legend-color" style="background:#047857; border: 1.5px dashed #064e3b;"></div> <span>आखलेली शेतजमीन (Plotted Parcel)</span></div>
+          <div class="legend-item"><div class="legend-color" style="background:#0284c7;"></div> <span>प्रस्तावित शेततळे (Farm Pond Footprint)</span></div>
+          <div class="legend-item"><div class="legend-color" style="background:#ea580c;"></div> <span>भूजल विहीर / पुनर्भरण (Aquifer Well / MAR)</span></div>
+          <div style="border-top: 1px solid #e2e8f0; margin: 4px 0;"></div>
+          <div class="legend-item"><div class="legend-color" style="background:#10b981;"></div> <span id="txt-leg-high">जास्त भूजल साठा (High Yield)</span></div>
+          <div class="legend-item"><div class="legend-color" style="background:#3b82f6;"></div> <span id="txt-leg-mod">मध्यम भूजल साठा (Moderate)</span></div>
+          <div class="legend-item"><div class="legend-color" style="background:#f59e0b;"></div> <span id="txt-leg-low">कमी साठा / वाहून जाणारे (Low / Laterite)</span></div>
+        </div>
+      </div>
+
+      <div class="results-pane">
+        <!-- Aquifer Feature Card: The Core of the Project -->
+        <div class="aquifer-card">
+          <div class="aquifer-card-top">
+            <h3 id="txt-aquifer-title">🪨 तुमच्या जमिनीखालील भूजल साठा (The Aquifer Under Your Land)</h3>
+            <span class="aquifer-badge" id="val-aquifer-badge">कमी भूजल साठा (पाणी वेगाने वाहून जाते)</span>
+          </div>
+
+          <div class="aquifer-grid">
+            <div><span id="lbl-aq-rock">खडक रचना (Rock):</span><strong id="val-aquifer-rock">जांभा खडक (Porous Laterite)</strong></div>
+            <div><span id="lbl-aq-wt">भूजल पातळी (Water Table):</span><strong id="val-aquifer-wt">जानेवारीपर्यंत घसरते</strong></div>
+            <div><span id="lbl-aq-dry">पाणी संपण्याचा इशारा:</span><strong id="val-aquifer-dry" style="color:#dc2626;">४ आठवडे आधी कोरडा!</strong></div>
+          </div>
+
+          <div class="aquifer-text" id="txt-aquifer-explanation">
+            <!-- Dynamically populated in selected language -->
+          </div>
+        </div>
+
+        <!-- Tabs Header with Tab 5: Official Letter -->
+        <div class="tabs-header">
+          <button class="tab-btn active" onclick="switchTab('tab-water', this)" id="tab-btn-water">💧 भूजल व शेततळे (Water & Pond)</button>
+          <button class="tab-btn" onclick="switchTab('tab-crops', this)" id="tab-btn-crops">🌾 पीक सल्ला (Crops & Climate)</button>
+          <button class="tab-btn" onclick="switchTab('tab-finance', this)" id="tab-btn-finance">💰 नफा व बाजारभाव (Economics)</button>
+          <button class="tab-btn" onclick="switchTab('tab-subsidies', this)" id="tab-btn-subsidies">🏛️ शासकीय योजना (Subsidies)</button>
+          <button class="tab-btn" onclick="switchTab('tab-letter', this)" id="tab-btn-letter">📄 विहित नमुना अर्ज पत्र (Official Letter)</button>
+        </div>
+
+        <!-- TAB 1: Water & Aquifer Structures -->
+        <div id="tab-water" class="tab-content">
+          <!-- Farm Runoff -->
+          <div class="card" style="margin-bottom: 14px;">
+            <div class="card-header">
+              <h3 id="txt-card-water-title">💧 शेतातून वाहून जाणारे पाणी व जलसंधारण बजेट</h3>
+              <span class="badge" style="background:#ecfdf5; color:#047857; font-size:11px; padding:3px 8px; border-radius:99px; font-weight:700;">Rational Q = C × I × A</span>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-box highlight">
+                <div class="stat-label" id="lbl-runoff-m3">शेतातून मिळणारे वाहून जाणारे पाणी</div>
+                <div class="stat-val" id="val-runoff-lakh">९२.६१ लाख लिटर</div>
+                <small id="val-runoff-m3" style="color: #64748b; font-size:11px;">९,२६१ m³</small>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label" id="lbl-crop-demand">पिकांची एकूण पाण्याची गरज</div>
+                <div class="stat-val" id="val-crop-demand">७,०८२ m³</div>
+                <small id="lbl-c-factor" style="color: #64748b; font-size:11px;">वाहून जाण्याचा गुणांक (C): ०.३८</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sized Pond -->
+          <div class="card" style="margin-bottom: 14px;">
+            <div class="card-header">
+              <h3 id="txt-card-pond-title">🚜 शिफारस केलेले: ५०० मायक्रॉन प्लास्टिक अस्तरीकरणाचे शेततळे</h3>
+              <span class="badge" id="val-pond-irrigations" style="background:#eff6ff; color:#1d4ed8; font-size:11px; padding:3px 8px; border-radius:99px; font-weight:700;">३ संरक्षक सिंचन फेऱ्या</span>
+            </div>
+            <div class="stat-grid" style="margin-bottom: 10px;">
+              <div class="stat-box">
+                <div class="stat-label" id="lbl-pond-dims">खोदकाम आकारमान (लांबी × रुंदी × खोली)</div>
+                <div class="stat-val" id="val-pond-dims">२०मी × २०मी × ३.०मी <span style="font-size:12px; font-weight:700; color:#047857;">(६५ × ६५ × १० फूट)</span></div>
+                <small id="lbl-side-slope" style="color: #64748b; font-size:11px;">उतार १ : १.५</small>
+              </div>
+              <div class="stat-box highlight">
+                <div class="stat-label" id="lbl-pond-cap">पाणी साठवण क्षमता</div>
+                <div class="stat-val" id="val-pond-cap">१०.० लाख लिटर</div>
+                <small id="val-pond-cap-m3" style="color: #047857; font-size:11px;">१,००० m³ (११मी × ११मी तळाचा आकार)</small>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label" id="lbl-pond-cost">अंदाजित खर्च (खोदकाम + प्लास्टिक)</div>
+                <div class="stat-val" id="val-pond-cost">₹१,२९,०००</div>
+              </div>
+              <div class="stat-box highlight">
+                <div class="stat-label" id="lbl-pond-grant">अनुज्ञेय शासकीय अनुदान (मागेल त्याला)</div>
+                <div class="stat-val" id="val-pond-grant" style="color: #047857;">₹१,५०,००० (१००% मोफत)</div>
+              </div>
+            </div>
+            <div id="pond-lining-info" style="font-size: 11.5px; color: #475569; background: #f8fafc; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0;">
+              <strong>💡 कोकणातील अस्तरीकरणाचे महत्त्व:</strong> जांभा किंवा सच्छिद्र खडकात प्लास्टिक अस्तरीकरण (५०० मायक्रॉन फिल्म) न केल्यास शेततळ्यातील पाणी जमिनीत मुरून वाया जाते. प्लास्टिक अस्तरीकरणामुळे पाणी मे महिन्यापर्यंत सुरक्षित राहते.
+            </div>
+          </div>
+
+          <!-- Recharge Structures -->
+          <div class="card">
+            <div class="card-header">
+              <h3 id="txt-card-recharge-title">🏗️ विहीर पुनर्भरण व जलकुंड रचना</h3>
+            </div>
+            <div id="recharge-structures-content">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Crops & Climate Protocol -->
+        <div id="tab-crops" class="tab-content" style="display: none;">
+          <div class="card" style="margin-bottom: 14px;">
+            <div class="card-header">
+              <h3 id="txt-card-crop-title">🌾 दुष्काळ व एल निनो प्रतिकारक पीक शिफारसी</h3>
+            </div>
+            <div id="crops-container">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Economics -->
+        <div id="tab-finance" class="tab-content" style="display: none;">
+          <div class="card" style="margin-bottom: 14px;">
+            <div class="card-header">
+              <h3 id="txt-card-fin-title">💰 शेती गुंतवणूक, उत्पन्न व नफा अंदाज</h3>
+            </div>
+            <div class="stat-grid" style="margin-bottom: 10px;">
+              <div class="stat-box">
+                <div class="stat-label" id="lbl-tot-cost">एकूण पीक लागवड खर्च</div>
+                <div class="stat-val" id="val-tot-cost">₹६०,०००</div>
+              </div>
+              <div class="stat-box highlight">
+                <div class="stat-label" id="lbl-net-profit">सरासरी पावसातील निव्वळ नफा</div>
+                <div class="stat-val" id="val-net-profit">₹१,८०,०००</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label" id="lbl-elnino-profit">एल निनो मधील निव्वळ नफा (शेततळ्यासह)</div>
+                <div class="stat-val" id="val-elnino-profit" style="color: #ea580c;">₹१,५१,२००</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label" id="lbl-payback">शेततळे भांडवल परतफेड कालावधी</div>
+                <div class="stat-val" id="val-payback">१.१ वर्षे</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 id="txt-card-prices-title">📊 कोकण कृषी उत्पन्न बाजार समिती (APMC) थेट दर (₹ / क्विंटल)</h3>
+            </div>
+            <div id="mandi-rates-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: Subsidies -->
+        <div id="tab-subsidies" class="tab-content" style="display: none;">
+          <div class="card" style="margin-bottom: 14px;">
+            <div class="card-header">
+              <h3 id="txt-card-sub-title">🏛️ पात्र महाराष्ट्र शासन कृषी योजना</h3>
+              <span class="badge" id="val-tot-subsidy" style="background:#ecfdf5; color:#047857; font-size:12px; font-weight:800; padding:4px 10px; border-radius:99px;">एकूण पात्र अनुदान: ₹४,४२,०००</span>
+            </div>
+            <div id="subsidies-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: Official Subsidy Application Letter (विहित नमुना अर्ज पत्र) -->
+        <div id="tab-letter" class="tab-content" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <span style="font-size: 13px; font-weight: 700; color: #064e3b;">📄 शासकीय अनुदानासाठी अधिकृत विहित नमुना अर्ज पत्र</span>
+            <button onclick="window.print()" style="background: #047857; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:700; cursor:pointer; font-size:12.5px; display:flex; align-items:center; gap:6px;">
+              🖨️ अर्ज पत्र प्रिंट / डाऊनलोड करा (PDF)
+            </button>
+          </div>
+          <div class="official-letter-doc" id="official-letter-container">
+            <!-- Dynamically populated formal Marathi letter -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// State management
+let CURRENT_LANG = 'mr'; // Default Marathi for Maharashtra farmers
+let CURRENT_DIAGNOSIS = null;
+let MAP = null;
+let FARM_MARKER = null;
+let FARM_CIRCLE = null;
+let GW_LAYER = null;
+let ACTIVE_SCENARIO = 'elnino'; // 'elnino', 'normal', 'severe'
+
+// Robust API BASE detection: works seamlessly on port 8000, port 8080, [::], localhost, 127.0.0.1 and file://
+let API_BASE = "";
+if (window.location.protocol === "file:") {
+  API_BASE = "http://127.0.0.1:8000";
+} else if (window.location.port === "8000") {
+  API_BASE = "";
+} else {
+  let host = window.location.hostname;
+  if (!host || host === "::" || host === "[::]" || host === "0.0.0.0" || host === "localhost") {
+    host = "127.0.0.1";
+  }
+  API_BASE = `http://${host}:8000`;
+}
+
+// Complete Konkan Talukas registry
+const KONKAN_TALUKAS = {
+  "Ratnagiri": [
+    { name: "रत्नागिरी (Ratnagiri)", val: "Ratnagiri", lat: 16.9902, lon: 73.3120 },
+    { name: "चिपळूण (Chiplun)", val: "Chiplun", lat: 17.5323, lon: 73.5183 },
+    { name: "दापोली (Dapoli)", val: "Dapoli", lat: 17.7600, lon: 73.1800 },
+    { name: "गुहागर (Guhagar)", val: "Guhagar", lat: 17.4839, lon: 73.1953 },
+    { name: "लांजा (Lanja)", val: "Lanja", lat: 16.8522, lon: 73.5544 },
+    { name: "मंडणगड (Mandangad)", val: "Mandangad", lat: 17.9833, lon: 73.2500 },
+    { name: "राजापूर (Rajapur)", val: "Rajapur", lat: 16.6575, lon: 73.5175 },
+    { name: "संगमेश्वर (Sangameshwar)", val: "Sangameshwar", lat: 17.1894, lon: 73.5489 }
+  ],
+  "Sindhudurg": [
+    { name: "देवगड (Devgad)", val: "Devgad", lat: 16.3767, lon: 73.3833 },
+    { name: "सावंतवाडी (Sawantwadi)", val: "Sawantwadi", lat: 15.9042, lon: 73.8197 },
+    { name: "वेंगुर्ला (Vengurla)", val: "Vengurla", lat: 15.8600, lon: 73.6300 },
+    { name: "कणकवली (Kankavli)", val: "Kankavli", lat: 16.2700, lon: 73.7100 },
+    { name: "कुडाळ (Kudal)", val: "Kudal", lat: 16.0100, lon: 73.6900 },
+    { name: "मालवण (Malwan)", val: "Malwan", lat: 16.0600, lon: 73.4700 },
+    { name: "दोडामार्ग (Dodamarg)", val: "Dodamarg", lat: 15.7833, lon: 73.9667 },
+    { name: "वैभववाडी (Vaibhavvadi)", val: "Vaibhavvadi", lat: 16.5167, lon: 73.7333 }
+  ],
+  "Raigarh": [
+    { name: "अलिबाग (Alibag)", val: "Alibag", lat: 18.6584, lon: 72.8773 },
+    { name: "कर्जत (Karjat)", val: "Karjat", lat: 18.9102, lon: 73.3283 },
+    { name: "माणगाव (Mangaon)", val: "Mangaon", lat: 18.2528, lon: 73.2872 },
+    { name: "महाड (Mahad)", val: "Mahad", lat: 18.0827, lon: 73.4188 },
+    { name: "पनवेल (Panvel)", val: "Panvel", lat: 18.9894, lon: 73.1175 },
+    { name: "पेण (Pen)", val: "Pen", lat: 18.7356, lon: 73.0934 },
+    { name: "रोहा (Roha)", val: "Roha", lat: 18.4385, lon: 73.1197 },
+    { name: "श्रीवर्धन (Shrivardhan)", val: "Shrivardhan", lat: 18.0336, lon: 73.0183 },
+    { name: "म्हसळा (Mhasla)", val: "Mhasla", lat: 18.1322, lon: 73.1189 },
+    { name: "खालापूर (Khalapur)", val: "Khalapur", lat: 18.8247, lon: 73.2847 },
+    { name: "तळा (Tala)", val: "Tala", lat: 18.2392, lon: 73.1969 },
+    { name: "उरण (Uran)", val: "Uran", lat: 18.8778, lon: 72.9328 },
+    { name: "पोलादपूर (Poladpur)", val: "Poladpur", lat: 17.9806, lon: 73.4681 }
+  ],
+  "Thane": [
+    { name: "ठाणे (Thane)", val: "Thane", lat: 19.2183, lon: 72.9781 },
+    { name: "कल्याण (Kalyan)", val: "Kalyan", lat: 19.2437, lon: 73.1355 },
+    { name: "मुरबाड (Murbad)", val: "Murbad", lat: 19.2514, lon: 73.4005 },
+    { name: "शहापूर (Shahapur)", val: "Shahapur", lat: 19.4529, lon: 73.3308 },
+    { name: "भिवंडी (Bhiwandi)", val: "Bhiwandi", lat: 19.2967, lon: 73.0631 },
+    { name: "अंबरनाथ (Ambarnath)", val: "Ambarnath", lat: 19.1864, lon: 73.1919 },
+    { name: "उल्हासनगर (Ulhasnagar)", val: "Ulhasnagar", lat: 19.2215, lon: 73.1645 }
+  ],
+  "Palghar": [
+    { name: "पालघर (Palghar)", val: "Palghar", lat: 19.6967, lon: 72.7699 },
+    { name: "वाडा (Vada)", val: "Vada", lat: 19.6547, lon: 73.1384 },
+    { name: "डहाणू (Dahanu)", val: "Dahanu", lat: 19.9729, lon: 72.7328 },
+    { name: "जव्हार (Jawhar)", val: "Jawhar", lat: 19.9077, lon: 73.2307 },
+    { name: "विक्रमगड (Vikramgad)", val: "Vikramgad", lat: 19.7997, lon: 73.0963 },
+    { name: "मोखाडा (Mokhada)", val: "Mokhada", lat: 19.9367, lon: 73.3421 },
+    { name: "तलासरी (Talasari)", val: "Talasari", lat: 20.1294, lon: 72.9238 }
+  ]
+};
+
+// Comprehensive Bilingual Dictionary
+const I18N = {
+  mr: {
+    appTitle: 'कोकण कृषी AI <span style="font-size: 13px; font-weight: 400; opacity: 0.9;">(Konkan Krishi AI)</span>',
+    appSubtitle: 'कोकणातील शेतकऱ्यांसाठी १००% थेट हवामान, भूजल व शेततळे सल्ला प्रणाली',
+    langBtn: 'English (EN)',
+    intakeTitle: '📍 १. शेतकरी जमीन व स्थान माहिती (Intake)',
+    districtLbl: 'जिल्हा (District)',
+    talukaLbl: 'तालुका / गाव (Taluka / Village)',
+    landLbl: 'जमीन क्षेत्र (Landholding)',
+    waterLbl: 'उपलब्ध पाणी स्त्रोत (Water Asset)',
+    seasonLbl: 'हंगाम (Crop Season)',
+    generateBtnTitle: 'शेती व भूजल विश्लेषण तयार करा',
+    generateBtnSub: 'Generate Farm & Aquifer Intelligence',
+    scenarioHead: '⚡ हवामान स्थिती (Climate Scenario)',
+    scenarioSub: 'सध्याची स्थिती: एल निनो सक्रिय (Strong El Niño)',
+    scenElnino: '🚨 एल निनो<br><small>२५% कमी पाऊस</small>',
+    scenNormal: '🌤️ सरासरी पाऊस<br><small>१००% पाऊस</small>',
+    scenSevere: '🌵 तीव्र दुष्काळ<br><small>४५% कमी पाऊस</small>',
+    printDossier: '🖨️ संपूर्ण शेतकरी सल्ला अहवाल प्रिंट करा',
+    stripLoc: 'स्थान:',
+    stripSoil: 'जमीन प्रकार:',
+    stripWeather: 'हवामान:',
+    stripMoisture: 'मातीतील ओलावा:',
+    stripEnso: 'हवामान प्रभाव:',
+    tabWater: '💧 भूजल व शेततळे (Water & Pond)',
+    tabCrops: '🌾 पीक सल्ला (Crops & Climate)',
+    tabFinance: '💰 नफा व बाजारभाव (Economics)',
+    tabSubsidies: '🏛️ शासकीय योजना (Subsidies)',
+    tabLetter: '📄 विहित नमुना अर्ज पत्र (Official Letter)',
+    aquiferTitle: '🪨 तुमच्या जमिनीखालील भूजल साठा (The Aquifer Under Your Land)',
+    lblAqRock: 'खडक रचना:',
+    lblAqWt: 'भूजल पातळी:',
+    lblAqDry: 'साठा संपण्याचा इशारा:',
+    cardWaterTitle: '💧 शेतातून वाहून जाणारे पाणी व जलसंधारण बजेट',
+    lblRunoff: 'शेतातून मिळणारे वाहून जाणारे पाणी',
+    lblCropDemand: 'पिकांची एकूण पाण्याची गरज',
+    cardPondTitle: '🚜 शिफारस केलेले: ५०० मायक्रॉन प्लास्टिक अस्तरीकरणाचे शेततळे',
+    lblPondDims: 'खोदकाम आकारमान (लांबी × रुंदी × खोली)',
+    lblPondCap: 'पाणी साठवण क्षमता',
+    lblPondCost: 'अंदाजित खर्च (खोदकाम + प्लास्टिक)',
+    lblPondGrant: 'अनुज्ञेय शासकीय अनुदान (मागेल त्याला)',
+    cardRechargeTitle: '🏗️ विहीर पुनर्भरण व जलकुंड रचना',
+    cardCropTitle: '🌾 दुष्काळ व एल निनो प्रतिकारक पीक शिफारसी',
+    cardFinTitle: '💰 शेती गुंतवणूक, उत्पन्न व नफा अंदाज',
+    lblTotCost: 'एकूण पीक लागवड खर्च',
+    lblNetProfit: 'सरासरी पावसातील निव्वळ नफा',
+    lblElninoProfit: 'एल निनो मधील निव्वळ नफा (शेततळ्यासह)',
+    lblPayback: 'शेततळे भांडवल परतफेड कालावधी',
+    cardPricesTitle: '📊 कोकण कृषी उत्पन्न बाजार समिती (APMC) थेट दर (₹ / क्विंटल)',
+    cardSubTitle: '🏛️ पात्र महाराष्ट्र शासन कृषी योजना',
+    legendTitle: 'भूजल साठा क्षेत्र (Aquifer Zones)'
+  },
+  en: {
+    appTitle: 'Konkan Krishi AI <span style="font-size: 13px; font-weight: 400; opacity: 0.9;">(कोकण कृषी AI)</span>',
+    appSubtitle: '100% Dynamic Agro-Climatic & Aquifer Intelligence for Konkan Farmers',
+    langBtn: 'मराठी (MR)',
+    intakeTitle: '📍 1. Farmer Land & Location Intake',
+    districtLbl: 'District (जिल्हा)',
+    talukaLbl: 'Taluka / Village (तालुका / गाव)',
+    landLbl: 'Landholding (जमीन क्षेत्र)',
+    waterLbl: 'Current Water Asset (पाणी स्त्रोत)',
+    seasonLbl: 'Target Crop Season (हंगाम)',
+    generateBtnTitle: 'Generate Farm & Aquifer Intelligence',
+    generateBtnSub: 'शेती व भूजल विश्लेषण तयार करा',
+    scenarioHead: '⚡ Climate Scenario (हवामान स्थिती)',
+    scenarioSub: 'Current 2026 Detection: Strong El Niño Active',
+    scenElnino: '🚨 Live El Niño<br><small>25% Deficit</small>',
+    scenNormal: '🌤️ Normal Year<br><small>Full Rain</small>',
+    scenSevere: '🌵 Severe Drought<br><small>45% Deficit</small>',
+    printDossier: '🖨️ Print / Save Farmer Advisory Dossier',
+    stripLoc: 'Location:',
+    stripSoil: 'Soil:',
+    stripWeather: 'Live Weather:',
+    stripMoisture: 'Soil Moisture:',
+    stripEnso: 'Climate Mode:',
+    tabWater: '💧 Aquifer & Pond (भूजल व शेततळे)',
+    tabCrops: '🌾 Crops & Climate (पीक सल्ला)',
+    tabFinance: '💰 Mandi Economics (नफा)',
+    tabSubsidies: '🏛️ Subsidies (शासकीय योजना)',
+    tabLetter: '📄 Official Subsidy Letter (अर्ज पत्र)',
+    aquiferTitle: '🪨 The Aquifer Under Your Land (तुमच्या जमिनीखालील भूजल साठा)',
+    lblAqRock: 'Rock Formation:',
+    lblAqWt: 'Water Table Depth:',
+    lblAqDry: 'Depletion Alert:',
+    cardWaterTitle: '💧 Farm Runoff & Water Harvesting Budget',
+    lblRunoff: 'Harvestable Farm Runoff',
+    lblCropDemand: 'Crop Seasonal Demand',
+    cardPondTitle: '🚜 Recommended: 500-Micron Plastic-Lined Farm Pond (*Shet Tale*)',
+    lblPondDims: 'Excavation Dimensions (L × W × Depth)',
+    lblPondCap: 'Storage Capacity',
+    lblPondCost: 'Estimated Construction Cost',
+    lblPondGrant: 'Eligible Government Subsidy (Magel Tyala)',
+    cardRechargeTitle: '🏗️ Well Recharge & Jalkund Structures',
+    cardCropTitle: '🌾 Drought-Resilient Crop Recommendations',
+    cardFinTitle: '💰 Farm Economics, Investment & Profit Projection',
+    lblTotCost: 'Total Crop Cultivation Cost',
+    lblNetProfit: 'Normal Year Net Profit',
+    lblElninoProfit: 'El Niño Net Profit (With Farm Pond)',
+    lblPayback: 'Pond Capital Payback Period',
+    cardPricesTitle: '📊 Live APMC Mandi Rates (₹ / Quintal)',
+    cardSubTitle: '🏛️ Matched Maharashtra State Schemes',
+    legendTitle: 'Groundwater Aquifer Zones'
+  }
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  initMap();
+  populateTalukaDropdown();
+  loadAquiferLayer();
+  runReactiveCalculation();
+});
+
+let BASE_LAYERS = {};
+let CURRENT_BASE_LAYER = 'satellite';
+let FARM_POLYGON = null;
+let POND_POLYGON = null;
+let AQUIFER_WELL_MARKER = null;
+let CORNER_MARKERS = [];
+let CUSTOM_DRAW_POINTS = [];
+let CUSTOM_DRAW_LINE = null;
+let IS_CUSTOM_DRAW_ACTIVE = false;
+let CURRENT_CENTER_LAT = 16.9902;
+let CURRENT_CENTER_LON = 73.3120;
+
+function initMap() {
+  const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+    attribution: 'Esri World Imagery'
+  });
+  const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors'
+  });
+
+  BASE_LAYERS = {
+    'satellite': satLayer,
+    'streets': osmLayer
+  };
+
+  MAP = L.map('map-container', {
+    center: [16.9902, 73.3120],
+    zoom: 15,
+    layers: [satLayer]
+  });
+
+  MAP.on('click', function(e) {
+    if (IS_CUSTOM_DRAW_ACTIVE) {
+      handleCustomDrawClick(e.latlng);
+      return;
+    }
+    updatePlottedFarm(e.latlng.lat, e.latlng.lng);
+    triggerDynamicCalculation(e.latlng.lat, e.latlng.lng);
+  });
+}
+
+function switchBaseLayer(type) {
+  if (type === CURRENT_BASE_LAYER) return;
+  MAP.removeLayer(BASE_LAYERS[CURRENT_BASE_LAYER]);
+  MAP.addLayer(BASE_LAYERS[type]);
+  CURRENT_BASE_LAYER = type;
+  document.getElementById('btn-map-sat').classList.toggle('active', type === 'satellite');
+  document.getElementById('btn-map-osm').classList.toggle('active', type === 'streets');
+}
+
+function toggleCustomDrawMode() {
+  IS_CUSTOM_DRAW_ACTIVE = !IS_CUSTOM_DRAW_ACTIVE;
+  const banner = document.getElementById('map-draw-banner');
+  const btn = document.getElementById('btn-map-draw');
+  if (IS_CUSTOM_DRAW_ACTIVE) {
+    CUSTOM_DRAW_POINTS = [];
+    if (CUSTOM_DRAW_LINE) MAP.removeLayer(CUSTOM_DRAW_LINE);
+    CUSTOM_DRAW_LINE = L.polyline([], { color: '#f59e0b', weight: 3, dashArray: '6, 6' }).addTo(MAP);
+    banner.style.display = 'block';
+    btn.classList.add('active');
+    MAP.getContainer().style.cursor = 'crosshair';
+  } else {
+    cancelCustomDraw();
+  }
+}
+
+function handleCustomDrawClick(latlng) {
+  CUSTOM_DRAW_POINTS.push(latlng);
+  CUSTOM_DRAW_LINE.setLatLngs(CUSTOM_DRAW_POINTS);
+  const m = L.circleMarker(latlng, { radius: 5, color: '#f59e0b', fillColor: '#fff', fillOpacity: 1 }).addTo(MAP);
+  CORNER_MARKERS.push(m);
+}
+
+function finishCustomDraw() {
+  if (CUSTOM_DRAW_POINTS.length < 3) {
+    alert(CURRENT_LANG === 'mr' ? "कृपया नकाशावर किमान ३ कोपरे निवडा!" : "Please click at least 3 corner points to form a parcel boundary!");
+    return;
+  }
+  const areaSqm = computeGeodesicPolygonArea(CUSTOM_DRAW_POINTS);
+  const totalGunthas = Math.max(1, Math.round(areaSqm / 101.17));
+  const acres = Math.floor(totalGunthas / 40);
+  const remGunthas = totalGunthas % 40;
+
+  document.getElementById('input-acres').value = acres;
+  document.getElementById('input-gunthas').value = remGunthas;
+  updateLandBadge();
+
+  let sumLat = 0, sumLon = 0;
+  CUSTOM_DRAW_POINTS.forEach(p => { sumLat += p.lat; sumLon += p.lng; });
+  const centerLat = sumLat / CUSTOM_DRAW_POINTS.length;
+  const centerLon = sumLon / CUSTOM_DRAW_POINTS.length;
+
+  cancelCustomDraw();
+  updatePlottedFarm(centerLat, centerLon);
+  runReactiveCalculation();
+}
+
+function cancelCustomDraw() {
+  IS_CUSTOM_DRAW_ACTIVE = false;
+  CUSTOM_DRAW_POINTS = [];
+  if (CUSTOM_DRAW_LINE) { MAP.removeLayer(CUSTOM_DRAW_LINE); CUSTOM_DRAW_LINE = null; }
+  document.getElementById('map-draw-banner').style.display = 'none';
+  document.getElementById('btn-map-draw').classList.remove('active');
+  MAP.getContainer().style.cursor = '';
+}
+
+function computeGeodesicPolygonArea(coords) {
+  let total = 0;
+  const len = coords.length;
+  const earthRadius = 6378137;
+  for (let i = 0; i < len; i++) {
+    const p1 = coords[i];
+    const p2 = coords[(i + 1) % len];
+    const x1 = (p1.lng * Math.PI / 180) * earthRadius * Math.cos(p1.lat * Math.PI / 180);
+    const y1 = (p1.lat * Math.PI / 180) * earthRadius;
+    const x2 = (p2.lng * Math.PI / 180) * earthRadius * Math.cos(p2.lat * Math.PI / 180);
+    const y2 = (p2.lat * Math.PI / 180) * earthRadius;
+    total += (x1 * y2) - (x2 * y1);
+  }
+  return Math.abs(Math.round(total / 2.0));
+}
+
+function updatePlottedFarm(lat, lon) {
+  CURRENT_CENTER_LAT = lat;
+  CURRENT_CENTER_LON = lon;
+
+  if (FARM_MARKER) MAP.removeLayer(FARM_MARKER);
+  if (FARM_POLYGON) MAP.removeLayer(FARM_POLYGON);
+  if (POND_POLYGON) MAP.removeLayer(POND_POLYGON);
+  if (AQUIFER_WELL_MARKER) MAP.removeLayer(AQUIFER_WELL_MARKER);
+  CORNER_MARKERS.forEach(m => MAP.removeLayer(m));
+  CORNER_MARKERS = [];
+
+  const acres = parseFloat(document.getElementById('input-acres').value) || 0;
+  const gunthas = parseFloat(document.getElementById('input-gunthas').value) || 0;
+  const totalGunthas = Math.max(5, (acres * 40.0) + gunthas);
+  const totalAcres = totalGunthas / 40.0;
+  const totalSqm = Math.round(totalGunthas * 101.17);
+
+  // Scaled Cadastral Farm Rectangle (1.25 length : 1 width)
+  const plotLen = Math.round(Math.sqrt(totalSqm * 1.25));
+  const plotWid = Math.round(totalSqm / plotLen);
+  const perimeter = Math.round(2 * (plotLen + plotWid));
+
+  const dLat = (plotLen / 2.0) / 111320.0;
+  const dLon = (plotWid / 2.0) / (111320.0 * Math.cos(lat * Math.PI / 180.0));
+
+  const nw = [lat + dLat, lon - dLon];
+  const ne = [lat + dLat, lon + dLon];
+  const se = [lat - dLat, lon + dLon];
+  const sw = [lat - dLat, lon - dLon];
+
+  // 1. Plot Scaled Cadastral Farm Parcel Polygon
+  FARM_POLYGON = L.polygon([nw, ne, se, sw], {
+    color: '#047857',
+    weight: 3.5,
+    dashArray: '5, 5',
+    fillColor: '#10b981',
+    fillOpacity: 0.28
+  }).addTo(MAP);
+
+  FARM_POLYGON.bindTooltip(`
+    <div style="font-family:'Noto Sans Devanagari',sans-serif; font-size:12px;">
+      <strong style="color:#064e3b;">🚜 आखलेले शेतजमीन क्षेत्र (Cadastral Farm Plot)</strong><br>
+      क्षेत्र: <b>${totalAcres.toFixed(2)} एकर (${totalGunthas} गुंठे)</b><br>
+      आकारमान: ${plotLen}मी × ${plotWid}मी (${totalSqm.toLocaleString()} चौ.मी.)<br>
+      परिमिती: ${perimeter} मीटर
+    </div>
+  `, { sticky: true });
+
+  // 2. Plot Corner Survey Markers with Lat/Lon
+  const corners = [
+    { pt: nw, label: 'उत्तर-पश्चिम (NW सीमा)' },
+    { pt: ne, label: 'उत्तर-पूर्व (NE सीमा)' },
+    { pt: se, label: 'दक्षिण-पूर्व (SE - सखल भाग)' },
+    { pt: sw, label: 'दक्षिण-पश्चिम (SW सीमा)' }
+  ];
+  corners.forEach(c => {
+    const cm = L.circleMarker(c.pt, {
+      radius: 4.5,
+      color: '#064e3b',
+      fillColor: '#ffffff',
+      fillOpacity: 1,
+      weight: 2
+    }).addTo(MAP);
+    cm.bindTooltip(`<b>${c.label}</b><br>${c.pt[0].toFixed(5)}, ${c.pt[1].toFixed(5)}`, { direction: 'top' });
+    CORNER_MARKERS.push(cm);
+  });
+
+  // 3. Central Tractor Marker
+  FARM_MARKER = L.marker([lat, lon], {
+    icon: L.divIcon({
+      className: 'custom-pin',
+      html: '<div style="background:#047857; color:#fff; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; border:2.5px solid #fff; box-shadow:0 3px 8px rgba(0,0,0,0.4);">🚜</div>',
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
+    })
+  }).addTo(MAP);
+
+  // 4. Proposed Farm Pond Footprint Sited in South-East Low-Elevation Corner
+  let pSide = Math.min(plotWid * 0.42, Math.max(14, Math.sqrt(totalSqm * 0.05)));
+  const pLatOffset = pSide / 111320.0;
+  const pLonOffset = pSide / (111320.0 * Math.cos(lat * Math.PI / 180.0));
+  const pondSE = [se[0] + 0.00004, se[1] - 0.00004];
+  const pondNW = [pondSE[0] + pLatOffset, pondSE[1] - pLonOffset];
+  const pondNE = [pondNW[0], pondSE[1]];
+  const pondSW = [pondSE[0], pondNW[1]];
+
+  POND_POLYGON = L.polygon([pondNW, pondNE, pondSE, pondSW], {
+    color: '#0284c7',
+    weight: 2.5,
+    fillColor: '#38bdf8',
+    fillOpacity: 0.65
+  }).addTo(MAP);
+  POND_POLYGON.bindTooltip(`<b>💧 प्रस्तावित शेततळे (Farm Pond Footprint)</b><br>आकार: ${Math.round(pSide)}मी × ${Math.round(pSide)}मी<br>५०० मायक्रॉन प्लास्टिक अस्तरीकरण`, { sticky: true });
+
+  // 5. Proposed Aquifer Well / Recharge Shaft Point Marker
+  const wellLat = lat - (dLat * 0.35);
+  const wellLon = lon - (dLon * 0.35);
+  AQUIFER_WELL_MARKER = L.marker([wellLat, wellLon], {
+    icon: L.divIcon({
+      className: 'custom-pin-well',
+      html: '<div style="background:#ea580c; color:#fff; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.4);">🪨</div>',
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    })
+  }).addTo(MAP);
+  AQUIFER_WELL_MARKER.bindTooltip(`<b>🪨 भूजल विहीर / पुनर्भरण केंद्र</b><br>भूजल पातळी वेध व गाळणी चेंबर`, { sticky: true });
+
+  // Update Floating Information Pill on the Map
+  document.getElementById('pill-plot-area').textContent = `${totalAcres.toFixed(2)} ${CURRENT_LANG === 'mr' ? 'एकर' : 'Ac'} (${totalGunthas} ${CURRENT_LANG === 'mr' ? 'गुंठे' : 'G'})`;
+  document.getElementById('pill-plot-dims').textContent = `${plotLen}मी × ${plotWid}मी (${totalSqm.toLocaleString()} चौ.मी.)`;
+  document.getElementById('pill-plot-perim').textContent = `${perimeter} ${CURRENT_LANG === 'mr' ? 'मीटर' : 'm'}`;
+
+  // Smooth fit to the plotted parcel so the user directly sees their land on satellite view
+  MAP.fitBounds(FARM_POLYGON.getBounds().pad(0.35));
+}
+
+function updateMarker(lat, lon) {
+  updatePlottedFarm(lat, lon);
+}
+
+function resetToAutoPlot() {
+  if (CURRENT_CENTER_LAT && CURRENT_CENTER_LON) {
+    updatePlottedFarm(CURRENT_CENTER_LAT, CURRENT_CENTER_LON);
+  }
+}
+
+async function loadAquiferLayer() {
+  try {
+    let res = await fetch('konkan_gw_prospects.geojson');
+    if (!res.ok) {
+      res = await fetch('/website/konkan_gw_prospects.geojson');
+    }
+    if (res.ok) {
+      const geojson = await res.json();
+      GW_LAYER = L.geoJSON(geojson, {
+        style: (feature) => {
+          const zone = feature.properties.GWP_Zones || 'Moderate';
+          let color = '#3b82f6';
+          if (zone === 'High') color = '#10b981';
+          if (zone === 'Low') color = '#f59e0b';
+          return {
+            color: color,
+            weight: 1.5,
+            fillColor: color,
+            fillOpacity: 0.25
+          };
+        },
+        onEachFeature: (feature, layer) => {
+          const z = feature.properties.GWP_Zones;
+          const u = feature.properties.THENAME || feature.properties.ulb_name || 'Taluka Area';
+          layer.bindTooltip(`<b>${u}</b><br>भूजल क्षमता: <b>${z}</b>`, { sticky: true });
+        }
+      }).addTo(MAP);
+    }
+  } catch (err) {
+    console.warn("Local groundwater vector layer not loaded, using geospatial base math.");
+  }
+}
+
+function populateTalukaDropdown() {
+  const district = document.getElementById('select-district').value;
+  const talukaSelect = document.getElementById('select-taluka');
+  talukaSelect.innerHTML = '';
+
+  const list = KONKAN_TALUKAS[district] || KONKAN_TALUKAS["Ratnagiri"];
+  list.forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = t.val;
+    opt.textContent = t.name;
+    opt.dataset.lat = t.lat;
+    opt.dataset.lon = t.lon;
+    talukaSelect.appendChild(opt);
+  });
+}
+
+function onDistrictChange() {
+  populateTalukaDropdown();
+  onTalukaChange();
+}
+
+function onTalukaChange() {
+  const talukaSelect = document.getElementById('select-taluka');
+  const opt = talukaSelect.selectedOptions[0];
+  if (opt) {
+    const lat = parseFloat(opt.dataset.lat);
+    const lon = parseFloat(opt.dataset.lon);
+    MAP.setView([lat, lon], 12);
+    runReactiveCalculation();
+  }
+}
+
+function onLandInputChange() {
+  updateLandBadge();
+  runReactiveCalculation();
+}
+
+function updateLandBadge() {
+  const acres = parseFloat(document.getElementById('input-acres').value) || 0;
+  const gunthas = parseFloat(document.getElementById('input-gunthas').value) || 0;
+  const totalGunthas = (acres * 40.0) + gunthas;
+  const totalAcres = totalGunthas / 40.0;
+  const totalSqm = Math.round(totalGunthas * 101.17);
+
+  const badge = document.getElementById('badge-total-area');
+  if (CURRENT_LANG === 'mr') {
+    badge.innerHTML = `<span>एकूण क्षेत्र: <strong>${totalAcres.toFixed(2)} एकर</strong></span> <span>(${totalGunthas} गुंठे = ${totalSqm.toLocaleString()} चौ.मी.)</span>`;
+  } else {
+    badge.innerHTML = `<span>Total Area: <strong>${totalAcres.toFixed(2)} Acres</strong></span> <span>(${totalGunthas} Gunthas = ${totalSqm.toLocaleString()} m²)</span>`;
+  }
+}
+
+function setAcreage(ac, gn, el) {
+  document.getElementById('input-acres').value = ac;
+  document.getElementById('input-gunthas').value = gn;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  if (el) el.classList.add('active');
+  onLandInputChange();
+}
+
+function setClimateScenario(scen) {
+  ACTIVE_SCENARIO = scen;
+  document.querySelectorAll('.scen-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById(`btn-scen-${scen}`);
+  if (btn) btn.classList.add('active');
+
+  const ensoBadge = document.getElementById('txt-enso-status');
+  if (scen === 'elnino') {
+    ensoBadge.textContent = "Strong El Niño (+2.16 ONI) - Active";
+    ensoBadge.style.color = "#ffedd5";
+    document.getElementById('strip-enso').textContent = CURRENT_LANG === 'mr' ? "एल निनो सक्रिय" : "Strong El Niño";
+  } else if (scen === 'normal') {
+    ensoBadge.textContent = "ENSO Neutral (0.0 ONI) - Normal Rain";
+    ensoBadge.style.color = "#d1fae5";
+    document.getElementById('strip-enso').textContent = CURRENT_LANG === 'mr' ? "सरासरी पाऊस (Normal)" : "Normal Monsoon";
+  } else {
+    ensoBadge.textContent = "Extreme Drought (-2.50 SD) - Severe";
+    ensoBadge.style.color = "#fecaca";
+    document.getElementById('strip-enso').textContent = CURRENT_LANG === 'mr' ? "तीव्र दुष्काळ (Severe)" : "Severe Drought";
+  }
+
+  runReactiveCalculation();
+}
+
+// Button Click Handler: Active loading and visual animation
+async function onGenerateBtnClick() {
+  const btn = document.getElementById('btn-generate-main');
+  const origHtml = btn.innerHTML;
+  btn.innerHTML = `<span class="btn-icon">🔄</span><span class="btn-text"><strong>${CURRENT_LANG === 'mr' ? 'विश्लेषण चालू आहे...' : 'Analyzing Farm & Aquifer...'}</strong><small>${CURRENT_LANG === 'mr' ? 'कृपया प्रतीक्षा करा' : 'Please wait'}</small></span>`;
+  btn.style.opacity = '0.85';
+
+  await runReactiveCalculation();
+
+  // Pulse animation on right side panels so farmer clearly sees the results change!
+  const resultsPane = document.querySelector('.results-pane');
+  if (resultsPane) {
+    resultsPane.classList.remove('pulse-updated');
+    void resultsPane.offsetWidth;
+    resultsPane.classList.add('pulse-updated');
+  }
+
+  setTimeout(() => {
+    btn.innerHTML = origHtml;
+    btn.style.opacity = '1';
+  }, 400);
+}
+
+function runReactiveCalculation() {
+  triggerDynamicCalculation();
+}
+
+async function triggerDynamicCalculation(customLat, customLon) {
+  const talukaSelect = document.getElementById('select-taluka');
+  const opt = talukaSelect.selectedOptions[0];
+  const lat = customLat || (opt && opt.dataset.lat ? parseFloat(opt.dataset.lat) : 16.9902);
+  const lon = customLon || (opt && opt.dataset.lon ? parseFloat(opt.dataset.lon) : 73.3120);
+  const taluka = opt ? opt.value : "Ratnagiri";
+  const district = document.getElementById('select-district').value;
+
+  const acres = parseFloat(document.getElementById('input-acres').value) || 0;
+  const gunthas = parseFloat(document.getElementById('input-gunthas').value) || 0;
+  const totalGunthas = (acres * 40.0) + gunthas;
+  const totalAcres = Math.max(0.2, totalGunthas / 40.0);
+  const water = document.getElementById('select-water').value;
+  const season = document.getElementById('select-season').value;
+
+  updateMarker(lat, lon);
+  updateLandBadge();
+
+  // Try live API first
+  try {
+    const res = await fetch(`${API_BASE}/api/farmer/diagnose`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        latitude: lat,
+        longitude: lon,
+        taluka: taluka,
+        district: district,
+        acres: acres,
+        gunthas: gunthas,
+        water_source: water,
+        season: season,
+        farming_goal: 'max_profit'
+      })
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      CURRENT_DIAGNOSIS = data;
+      renderLiveDiagnosis(data);
+      return;
+    }
+  } catch (err) {
+    // Graceful fallback to client mathematical model
+  }
+
+  computeReactiveClientModel(district, taluka, totalAcres, totalGunthas, water, season);
+}
+
+function computeReactiveClientModel(district, taluka, acres, gunthas, water, season) {
+  const isSouthKonkan = (district === "Ratnagiri" || district === "Sindhudurg");
+  const isRaigad = (district === "Raigarh" || district === "Raigad");
+  const isNorthKonkan = (district === "Thane" || district === "Palghar");
+
+  const hasNoWaterAsset = (water === "rainfed" || water === "no_asset");
+  const isPlanNewWell = (water === "plan_new_well");
+  const isBorewell = (water === "borewell");
+  const isOpenWell = (water === "open_well");
+  const isFarmPond = (water === "farm_pond");
+
+  const soilName = isSouthKonkan ? 
+    (CURRENT_LANG === 'mr' ? "जांभा तांबडी जमीन (Deep Red Laterite)" : "Deep Red Laterite (Jambha / जांभा जमीन)") :
+    (CURRENT_LANG === 'mr' ? "काळी / गाळ जमीन (Medium Black Clay Loam)" : "Medium Black River Silt (काळी / गाळ जमीन)");
+  
+  const cFactor = isSouthKonkan ? 0.38 : 0.55;
+  const totalSqm = acres * 4046.86;
+
+  // Deficit percentage based on active scenario
+  const deficitPct = (ACTIVE_SCENARIO === 'elnino') ? 25 : (ACTIVE_SCENARIO === 'severe') ? 45 : 0;
+  const rainfallMm = isSouthKonkan ? 3300 : isRaigad ? 3100 : 2500;
+  const effectiveRainM = (rainfallMm / 1000.0) * (1.0 - (deficitPct / 100.0));
+  const runoffM3 = Math.round(cFactor * effectiveRainM * totalSqm);
+  const runoffLakh = (runoffM3 / 100.0).toFixed(2);
+  const cropDemandM3 = Math.round(0.70 * totalSqm);
+
+  // Dynamic Pond Sizing scaled to acreage
+  let pLen = 20, pWid = 20, pDep = 3.0, pCap = 1000;
+  if (acres < 1.0) { pLen = 15; pWid = 15; pDep = 2.5; pCap = 450; }
+  else if (acres <= 2.5) { pLen = 20; pWid = 20; pDep = 3.0; pCap = 1000; }
+  else if (acres <= 5.0) { pLen = 30; pWid = 30; pDep = 3.0; pCap = 2400; }
+  else { pLen = 34; pWid = 34; pDep = 3.5; pCap = 3600; }
+
+  const pCost = Math.round(pCap * 85 + pLen * pWid * 110);
+  const pondGrant = Math.min(pCost, 150000);
+
+  // Dynamic Well Recharge calculation
+  const rechargeVolumeM3 = Math.round(runoffM3 * 0.35);
+  const waterTableLiftM = Math.min(4.2, (rechargeVolumeM3 / (totalSqm * 0.04 + 1.0)).toFixed(1));
+
+  // Dynamic Subsidies calculation based on Water Asset state
+  const dripCost = Math.round(acres * 38000);
+  const dripSubsidy = Math.round(dripCost * 0.55);
+  const plantationCost = Math.round(Math.min(2.5, acres) * 65000);
+  const wellSubsidy = (hasNoWaterAsset || isPlanNewWell) ? 400000 : 25000;
+  const totalSubsidy = pondGrant + dripSubsidy + plantationCost + wellSubsidy;
+
+  // Dynamic Financials calculation
+  const yieldRetention = Math.max(0.40, 1.0 - (deficitPct / 100.0 * 0.85));
+  const investCost = Math.round(acres * 24000);
+  const normalNetProfit = Math.round(acres * 72000);
+  const elninoNetProfit = Math.round(normalNetProfit * yieldRetention * 1.05);
+
+  // Top Strip Updates
+  document.getElementById('strip-location').textContent = `${taluka}, ${district} (${acres.toFixed(2)} ${CURRENT_LANG === 'mr' ? 'एकर' : 'Ac'} / ${gunthas} ${CURRENT_LANG === 'mr' ? 'गुंठे' : 'G'})`;
+  document.getElementById('strip-soil').textContent = soilName;
+
+  // Aquifer Card Updates
+  const aquiferRock = isSouthKonkan ? 
+    (CURRENT_LANG === 'mr' ? "सच्छिद्र जांभा खडक (Laterite Crust over Basalt)" : "Porous Laterite Crust over Basalt") :
+    (CURRENT_LANG === 'mr' ? "भेगाळलेला दख्खन बेसाल्ट व गाळ (Fractured Deccan Basalt)" : "Fractured Deccan Basalt & Valley Silt");
+  
+  const aquiferYield = isSouthKonkan ? 
+    (CURRENT_LANG === 'mr' ? "कमी भूजल साठा (पाणी वेगाने वाहून जाते)" : "Low Subsurface Storage (Fast Leaching)") :
+    (CURRENT_LANG === 'mr' ? "मध्यम ते जास्त साठा (Fracture Yield)" : "Moderate to High Fracture Yield");
+  
+  document.getElementById('val-aquifer-badge').textContent = (hasNoWaterAsset || isPlanNewWell) ? 
+    (CURRENT_LANG === 'mr' ? "नवीन विहीर खोदणे शक्य (Aquifer Tapping Feasible)" : "New Well Feasible (GSDA High Yield)") : 
+    aquiferYield;
+  document.getElementById('val-aquifer-rock').textContent = aquiferRock;
+  document.getElementById('val-aquifer-wt').textContent = (deficitPct > 0) ? 
+    (CURRENT_LANG === 'mr' ? "जानेवारीपर्यंत घसरते (-३ ते ६ मी)" : "Plunges by January (-3 to 6m)") : 
+    (CURRENT_LANG === 'mr' ? "मार्चपर्यंत टिकते" : "Sustains until March");
+  document.getElementById('val-aquifer-dry').textContent = (deficitPct > 0) ? 
+    (CURRENT_LANG === 'mr' ? `${Math.round(deficitPct * 0.16)} आठवडे आधी कोरडा!` : `Dries ${Math.round(deficitPct * 0.16)} weeks early!`) : 
+    (CURRENT_LANG === 'mr' ? "नेहमीप्रमाणे एप्रिलमध्ये" : "Normal depletion (April)");
+
+  // Deep Hydrogeological Explanation Text
+  let explanationHtml = "";
+  if (CURRENT_LANG === 'mr') {
+    if (hasNoWaterAsset || isPlanNewWell) {
+      explanationHtml = `
+        <div style="background: #fffbeb; border: 1.5px solid #fde68a; padding: 10px; border-radius: 8px; margin-bottom: 8px;">
+          <strong style="color: #b45309; font-size: 13px;">⚠️ पाण्याचा कोणताही स्त्रोत नाही / केवळ कोरडवाहू शेतजमीन (No Existing Water Asset):</strong><br>
+          <span style="font-size: 12px; color: #78350f;">
+            तुमच्याकडे सध्या विहीर किंवा बोअरवेल नसल्यामुळे खरीप हंगामानंतर (नोव्हेंबरनंतर) शेती पूर्णपणे कोरडी पडते. परंतु तुमच्या जमिनीखाली <strong>${aquiferRock}</strong> चा भूजल साठा उपलब्ध आहे.
+          </span>
+        </div>
+        <strong>🎯 भूजल वेध व उपसा संभाव्यता (Aquifer Tapping Feasibility):</strong><br>
+        १. <strong>नवीन विहीर खोदणे (१००% शासकीय अनुदान - ₹४,००,०००):</strong> 'मागेल त्याला नवीन विहीर योजना' किंवा 'बिरसा मुंडा / आंबेडकर योजना' अंतर्गत <strong>१४ ते १८ मीटर खोलीची</strong> व ६ मीटर व्यासाची खुली विहीर मंजूर होते. यातून दर तासाला <strong>२,२०० ते ३,५०० लिटर</strong> सुरक्षित पाणी मिळू शकते.<br>
+        २. <strong>एल निनो हवामानाचा भूजलावरील प्रभाव:</strong> एल निनो काळात पाऊस कमी दिवसांत पडून समुद्रात वाहून जातो, त्यामुळे भूजलाचे नैसर्गिक पुनर्भरण ३५% नी घटते. जर तुम्ही विहीर खोदली आणि पावसाचे पाणी त्यात मुरवले नाही, तर नवीन विहीरसुद्धा जानेवारीत कोरडी पडेल!<br>
+        ३. <strong>दुहेरी संरक्षण उपाय (Dual Strategy):</strong><br>
+        • <strong>पायरी १:</strong> प्रथम ५०० मायक्रॉन प्लास्टिक अस्तरीकरणाचे शेततळे बांधून शेतातील <strong>${runoffLakh} लाख लिटर</strong> पाणी अडवा (१००% मोफत - ₹१.५ लाख अनुदान).<br>
+        • <strong>पायरी २:</strong> शेततळ्याच्या ओव्हरफ्लोचे गाळलेले पाणी नवीन विहिरीत सोडून भूजल साठा मे महिन्यापर्यंत जिवंत ठेवा.
+      `;
+    } else if (isBorewell) {
+      explanationHtml = `
+        <strong>तुमच्या जमिनीखालील भूजल वास्तव (${district}):</strong> जमिनीखाली खोल बेसाल्ट खडकाचे थर असून कूपनलिकेचा (Borewell) उपसा ३५ ते ७० मीटर खोल भेगांमधून होतो.<br>
+        <strong>🚨 एल निनो काळात भूजल धोके:</strong> तीव्र बाष्पीभवन व कमी पावसामुळे खोल भूजल पातळी ५ ते ८ मीटरने खाली घसरते. जास्त वेळ उपसा केल्यास बोअरवेलमध्ये हवा भरून मोटार जळू शकते.<br>
+        <strong>💡 कूपनलिका कृषी व पुनर्भरण नियोजन:</strong><br>
+        १. <strong>केसिंग पुनर्भरण शाफ्ट बांधा:</strong> शेतातील पावसाचे स्वच्छ पाणी २.० मी × २.० मी खड्ड्याद्वारे बोअरवेलच्या केसिंग पाईपमध्ये मुरवा (अनुदान: ₹२५,०००).<br>
+        २. <strong>उपसा मर्यादा:</strong> रब्बी हंगामात दररोज सकाळी १.५ तास व संध्याकाळी १ तास याप्रमाणे टप्प्याटप्प्याने उपसा करा आणि १००% ठिबक सिंचनाचा वापर करा.
+      `;
+    } else {
+      explanationHtml = isSouthKonkan ? `
+        <strong>तुमच्या जमिनीखालील भूजल वास्तव (${district}):</strong> पावसाळ्यात ३,२०० मिमी पाऊस पडतो, परंतु जमिनीखालील खडक सच्छिद्र जांभा खडक (Laterite) असल्याने पावसाचे पाणी खोल भेगांमधून अवघ्या ४० दिवसांत समुद्राच्या खाडीत वाहून जाते.<br>
+        <strong>🚨 एल निनो काळात प्रभाव:</strong> जांभा खडकातील झरे जानेवारीऐवजी डिसेंबर अखेरीसच आटतात, त्यामुळे विहिरींची पाणी पातळी ६ ते ८ आठवडे आधीच तळाला जाते.<br>
+        <strong>💡 विहीर व शेततळे कृषी नियोजन:</strong><br>
+        १. <strong>केवळ कच्च्या विहिरीवर अवलंबून राहू नका:</strong> ५०० मायक्रॉन प्लास्टिक अस्तरीकरणाचे शेततळे बांधून शेतातील <strong>${runoffLakh} लाख लिटर</strong> पाणी अडवा.<br>
+        २. <strong>विहीर पुनर्भरण:</strong> शेतातील गाळलेले पाणी विहिरीत सोडून <strong>${rechargeVolumeM3.toLocaleString()} m³</strong> पाणी खडकात मुरवा, ज्यामुळे पातळी <strong>+${waterTableLiftM} मी वाढेल</strong>.
+      ` : `
+        <strong>तुमच्या जमिनीखालील भूजल वास्तव (${district}):</strong> जमिनीखाली दख्खन बेसाल्ट खडक व गाळाचे थर असून त्यामध्ये पाणी साठवण्याची नैसर्गिक क्षमता आहे.<br>
+        <strong>🚨 एल निनो काळात प्रभाव:</strong> भूजल पुनर्भरण कमी झाल्याने विहिरीची पाणी पातळी ३ ते ५ मीटरने घसरते.<br>
+        <strong>💡 विहीर कृषी व पुनर्भरण नियोजन:</strong><br>
+        १. <strong>विहीर पुनर्भरण ३-थर फिल्टर चेंबर बांधा:</strong> शेतातील <strong>${rechargeVolumeM3.toLocaleString()} m³</strong> पाणी थेट विहिरीत मुरवा (अनुदान: ₹२५,०००).<br>
+        २. <strong>रब्बी उपसा:</strong> विहिरीतील वाढलेल्या भूजलातून हिवाळ्यात दररोज २ तास पाणी उपसून कडधान्ये (वाल) व भाजीपाला पिकवा.
+      `;
+    }
+  } else {
+    // English Version
+    if (hasNoWaterAsset || isPlanNewWell) {
+      explanationHtml = `
+        <div style="background: #fffbeb; border: 1.5px solid #fde68a; padding: 10px; border-radius: 8px; margin-bottom: 8px;">
+          <strong style="color: #b45309; font-size: 13px;">⚠️ Purely Rainfed / No Existing Water Asset:</strong><br>
+          <span style="font-size: 12px; color: #78350f;">
+            Your land currently lacks an irrigation well, leaving crops vulnerable after November. However, the sub-surface bedrock (${aquiferRock}) holds high potential for tapping groundwater.
+          </span>
+        </div>
+        <strong>🎯 Sub-surface Aquifer Tapping Feasibility:</strong><br>
+        1. <strong>Excavate a New Open Well (100% Govt Grant - ₹4,00,000):</strong> Under the 'Magel Tyala Navin Vihir Scheme' / Birsa Munda Scheme, a <strong>14m to 18m deep</strong> dug well is fully subsidized, delivering a safe discharge of <strong>2,200 to 3,500 Liters/Hour</strong>.<br>
+        2. <strong>El Niño Aquifer Impact:</strong> El Niño shortens the recharge season and causes heavy runoff directly into tidal creeks. Natural aquifer recharge drops by 35%. Without active recharge, even a new well dries out by January!<br>
+        3. <strong>Dual Water Security Strategy:</strong><br>
+        • <strong>Step 1:</strong> Build an impermeable 500-micron plastic-lined Farm Pond (*Shet Tale*) to harvest <strong>${runoffLakh} Lakh Liters</strong> of surface runoff (₹1,50,000 grant).<br>
+        • <strong>Step 2:</strong> Channel filtered farm pond overflow into your new well to sustain groundwater table through summer.
+      `;
+    } else if (isBorewell) {
+      explanationHtml = `
+        <strong>Sub-Surface Aquifer Reality (${district}):</strong> Ground extraction taps deep fractured Deccan basalt joints between 35m and 70m depth.<br>
+        <strong>🚨 El Niño Aquifer Vulnerability:</strong> Erratic monsoon reduces deep fracture infiltration, causing regional water tables to plunge 5m to 8m deeper. Excessive pumping risks casing aeration and pump damage.<br>
+        <strong>💡 Sustainable Aquifer Usage:</strong><br>
+        1. <strong>Construct Borewell Casing Recharge Shaft:</strong> Route silt-free surface runoff via 3-tier graded gravel pack into borewell casing (Subsidy: ₹25,000).<br>
+        2. <strong>Shift-Based Pumping:</strong> Limit pumping to 1.5 hours in the morning and 1.0 hour in the evening via inline drip irrigation.
+      `;
+    } else {
+      explanationHtml = `
+        <strong>Sub-Surface Aquifer Reality (${district}):</strong> In ${district}, bedrock comprises ${aquiferRock}.<br>
+        <strong>🚨 El Niño Aquifer Vulnerability:</strong> High surface temperatures accelerate evapo-transpiration and cut natural percolation by 30%. Wells dry out 6 weeks ahead of schedule.<br>
+        <strong>💡 Agricultural Aquifer Strategy:</strong><br>
+        1. <strong>Install Dug-Well Recharge 3-Tier Filter Chamber:</strong> Directly injects <strong>${rechargeVolumeM3.toLocaleString()} m³</strong> of filtered runoff into basalt fissures, boosting well water table by <strong>+${waterTableLiftM} meters</strong> (Grant: ₹25,000).<br>
+        2. <strong>Conjunctive Irrigation:</strong> Use stored farm pond water first during post-monsoon, preserving aquifer well water for critical summer orchard survival.
+      `;
+    }
+  }
+  document.getElementById('txt-aquifer-explanation').innerHTML = explanationHtml;
+
+  // Water Tab Updates
+  const lakhWord = CURRENT_LANG === 'mr' ? 'लाख लिटर' : 'Lakh L';
+  document.getElementById('val-runoff-lakh').textContent = `${runoffLakh} ${lakhWord}`;
+  document.getElementById('val-runoff-m3').textContent = `${runoffM3.toLocaleString()} m³`;
+  document.getElementById('val-crop-demand').textContent = `${cropDemandM3.toLocaleString()} m³`;
+  document.getElementById('lbl-c-factor').textContent = `${CURRENT_LANG === 'mr' ? 'वाहून जाण्याचा गुणांक (C)' : 'Runoff Coeff (C)'}: ${cFactor}`;
+
+  const lenFt = Math.round(pLen * 3.28);
+  const widFt = Math.round(pWid * 3.28);
+  const depFt = Math.round(pDep * 3.28);
+  document.getElementById('val-pond-dims').innerHTML = `${pLen}m × ${pWid}m × ${pDep}m <span style="font-size:12px; font-weight:700; color:#047857;">(${lenFt} × ${widFt} × ${depFt} ${CURRENT_LANG === 'mr' ? 'फूट' : 'ft'})</span>`;
+  document.getElementById('val-pond-cap').textContent = `${(pCap/100).toFixed(1)} ${lakhWord}`;
+  document.getElementById('val-pond-cap-m3').textContent = `${pCap.toLocaleString()} m³ (${pLen-9}m × ${pWid-9}m ${CURRENT_LANG === 'mr' ? 'तळाचा आकार' : 'base'})`;
+  document.getElementById('val-pond-cost').textContent = `₹${pCost.toLocaleString()}`;
+  document.getElementById('val-pond-grant').textContent = `₹${pondGrant.toLocaleString()} (${CURRENT_LANG === 'mr' ? 'मागेल त्याला' : 'Magel Tyala'})`;
+
+  // Dynamic Structure Details based on Water Asset state
+  if (CURRENT_LANG === 'mr') {
+    if (hasNoWaterAsset || isPlanNewWell) {
+      document.getElementById('recharge-structures-content').innerHTML = `
+        <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+          <strong>१. नवीन विहीर खोदकाम (भूजलाचा वेध):</strong> ६.० मी व्यास × १४ ते १८ मी खोली. शासनाच्या 'मागेल त्याला नवीन विहीर' योजनेअंतर्गत <strong>₹४,००,००० (१००% मोफत अनुदान)</strong> उपलब्ध आहे.<br>
+          <strong>२. शेततळे ओव्हरफ्लो भूजल पुनर्भरण चेंबर:</strong> नवीन विहीर खोदल्यावर पावसाळ्यात शेततळ्याचे पाणी ३-थर फिल्टर (वाळू, खडी, गोटे) चेंबरमधून गाळून थेट विहिरीच्या भेगांमध्ये मुरवा, जेणेकरून दुष्काळातही विहिरीची पाणी पातळी कायम राहील.<br>
+          <strong>३. जलकुंड सूक्ष्म साठवण (Jalkund):</strong> ५ मी × ५ मी × २ मी आकाराची ३०० मायक्रॉन प्लास्टिक टाकी. उन्हाळ्यात ४५,००० लिटर पाणी साठवून १०० फळझाडे जगवते (खर्च: ₹१२,५००).
+        </div>
+      `;
+    } else if (isBorewell) {
+      document.getElementById('recharge-structures-content').innerHTML = `
+        <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+          <strong>१. कूपनलिका केसिंग पुनर्भरण शाफ्ट (Borewell Casing Recharge):</strong> २.० मी × २.० मी × २.५ मी खोलीचा खड्डा, ज्यामध्ये केसिंग पाईपला ५ मिमी छिद्रे पाडून व्ही-वायर जाळी बसवली जाते. शेतातील पावसाचे पाणी खोल खडकात मुरवते (अनुदान: ₹२५,०००).<br>
+          <strong>२. उन्हाळी उपसा नियंत्रण:</strong> एल निनो काळात बोअरवेल कोरडी पडू नये म्हणून दररोज जास्तीत जास्त २ ते २.५ तास उपसा करा.
+        </div>
+      `;
+    } else {
+      document.getElementById('recharge-structures-content').innerHTML = `
+        <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+          <strong>१. विहीर पुनर्भरण फिल्टर चेंबर (३ स्तर):</strong> २.५ मी × २.० मी × २.० मी आकाराचे चेंबर. शेतातील <strong>${rechargeVolumeM3.toLocaleString()} m³</strong> पाणी थेट विहिरीच्या भेगांमध्ये मुरवते आणि पाणी पातळी <strong>+${waterTableLiftM} मीटरने</strong> उंचावते (अनुदान: ₹२५,०००).<br>
+          <strong>२. जलकुंड सूक्ष्म साठवण (Jalkund):</strong> ५ मी × ५ मी × २ मी आकाराची ३०० मायक्रॉन प्लास्टिक टाकी (खर्च: ₹१२,५००).
+        </div>
+      `;
+    }
+  } else {
+    if (hasNoWaterAsset || isPlanNewWell) {
+      document.getElementById('recharge-structures-content').innerHTML = `
+        <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+          <strong>1. New Irrigation Dug-Well (Aquifer Tapping):</strong> 6m diameter × 14-18m depth. Eligible for <strong>₹4,00,000 (100% Free Grant)</strong> under Magel Tyala Navin Vihir Scheme.<br>
+          <strong>2. Farm Pond Overflow Recharge Chamber:</strong> Routes filtered monsoon overflow into the well casing, injecting <strong>${rechargeVolumeM3.toLocaleString()} m³</strong> into bedrock fractures to secure year-round water.<br>
+          <strong>3. Jalkund Micro-Harvesting:</strong> 5m × 5m × 2m tank with 300μ sheet storing 45,000 Liters for orchard survival.
+        </div>
+      `;
+    } else if (isBorewell) {
+      document.getElementById('recharge-structures-content').innerHTML = `
+        <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+          <strong>1. Borewell Deep Aquifer Casing Recharge Shaft:</strong> 2m × 2m × 2.5m pit with perforated casing and V-wire mesh filter. Recharges deep basalt fractures (Subsidy: ₹25,000).<br>
+          <strong>2. Regulated Extraction:</strong> Restrict summer pumping to 2 hours/day split cycles to preserve hydrostatic pressure.
+        </div>
+      `;
+    } else {
+      document.getElementById('recharge-structures-content').innerHTML = `
+        <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+          <strong>1. Dug-Well Recharge Filter Chamber:</strong> Sized at 2.5m × 2.0m × 2.0m. Injects <strong>${rechargeVolumeM3.toLocaleString()} m³</strong> directly into rock fractures, lifting well water table by <strong>+${waterTableLiftM} meters</strong> (Subsidy: ₹25,000).<br>
+          <strong>2. Jalkund Micro-Harvesting:</strong> 5m × 5m × 2m tank storing 45,000 Liters for dry season orchards.
+        </div>
+      `;
+    }
+  }
+
+  // Crops Tab Updates
+  renderDynamicCrops(season, acres, deficitPct);
+
+  // Financials Tab Updates
+  document.getElementById('val-tot-cost').textContent = `₹${investCost.toLocaleString()}`;
+  document.getElementById('val-net-profit').textContent = `₹${normalNetProfit.toLocaleString()}`;
+  document.getElementById('val-elnino-profit').textContent = `₹${elninoNetProfit.toLocaleString()}`;
+  document.getElementById('val-payback').textContent = (investCost > 0) ? `${(pCost / Math.max(1, normalNetProfit * 0.4)).toFixed(1)} ${CURRENT_LANG === 'mr' ? 'वर्षे' : 'Years'}` : (CURRENT_LANG === 'mr' ? '१.१ वर्षे' : '1.1 Years');
+
+  // Subsidies Tab Updates
+  document.getElementById('val-tot-subsidy').textContent = `${CURRENT_LANG === 'mr' ? 'एकूण पात्र अनुदान' : 'Total Eligible'}: ₹${totalSubsidy.toLocaleString()}`;
+  renderDynamicSubsidies(pondGrant, pCost, dripSubsidy, dripCost, plantationCost, water);
+
+  // Mandi list updates
+  renderMandiRates(district);
+
+  // TAB 5: Official Government Letter Updates
+  renderOfficialApplicationLetter(district, taluka, acres, gunthas, totalSqm, soilName, aquiferRock, pLen, pWid, pDep, lenFt, widFt, depFt, pCap, pCost, pondGrant, totalSubsidy, rechargeVolumeM3, waterTableLiftM, water);
+}
+
+function renderLiveDiagnosis(data) {
+  const p = data.input_profile;
+  const s = data.spatial_diagnostic;
+  const w = data.water_and_recharge;
+  const h = w.hydrology;
+  const pond = w.structures.farm_pond;
+  const aq = s.aquifer || {};
+  const fin = data.financial_economics;
+  const subs = data.government_subsidies;
+  const curWeather = data.climate_live?.local_weather?.current || {};
+  const soilMoist = data.climate_live?.local_weather?.soil_moisture || {};
+
+  // Strip
+  const acreWord = CURRENT_LANG === 'mr' ? 'एकर' : 'Ac';
+  const gunthaWord = CURRENT_LANG === 'mr' ? 'गुंठे' : 'G';
+  document.getElementById('strip-location').textContent = `${p.taluka}, ${p.district} (${p.total_acres} ${acreWord} / ${p.gunthas} ${gunthaWord})`;
+  document.getElementById('strip-soil').textContent = CURRENT_LANG === 'mr' ? s.soil.name_mr : s.soil.name_en;
+  document.getElementById('strip-weather').textContent = `${curWeather.temperature_c || 28}°C (${curWeather.condition || 'Clear'})`;
+  document.getElementById('strip-moisture').textContent = `${soilMoist.rootzone_7_to_28cm_m3m3 || 0.22} m³/m³`;
+
+  // Aquifer Card Updates
+  document.getElementById('val-aquifer-badge').textContent = CURRENT_LANG === 'mr' ? 
+    (s.groundwater_prospect === 'High' ? 'जास्त भूजल साठा' : s.groundwater_prospect === 'Low' ? 'कमी भूजल साठा' : 'मध्यम भूजल साठा') :
+    `${s.groundwater_prospect} Aquifer Prospect`;
+  document.getElementById('val-aquifer-rock').textContent = aq.rock_formation || "Basalt & Laterite";
+  document.getElementById('val-aquifer-wt').textContent = `${aq.seasonal_water_table_depths?.post_monsoon_october_m || 2.5}m Depth`;
+  document.getElementById('val-aquifer-dry').textContent = aq.seasonal_water_table_depths?.elnino_depletion_advancement || "Dries 7 weeks earlier";
+
+  document.getElementById('txt-aquifer-explanation').innerHTML = `
+    <strong>${CURRENT_LANG === 'mr' ? 'तुमच्या जमिनीखालील भूजल वास्तव:' : 'Underground Aquifer Reality:'}</strong> ${aq.behavior_summary || s.soil.water_retention_capacity}<br>
+    <strong>${CURRENT_LANG === 'mr' ? '💡 शेततळ्याची आवश्यकता व फायदा:' : '💡 Why You Need A Storage Structure & How It Helps:'}</strong> ${aq.why_structure_helps || ''}<br>
+    <strong>${CURRENT_LANG === 'mr' ? '🌾 हंगामी कृषी भूजल नियोजन:' : '🌾 Agricultural Aquifer Plan:'}</strong> ${aq.seasonal_agri_usage || ''}
+  `;
+
+  // Water Tab
+  const lakhWord = CURRENT_LANG === 'mr' ? 'लाख लिटर' : 'Lakh L';
+  document.getElementById('val-runoff-lakh').textContent = `${h.total_harvestable_runoff_lakh_liters} ${lakhWord}`;
+  document.getElementById('val-runoff-m3').textContent = `${h.total_harvestable_runoff_m3.toLocaleString()} m³`;
+  document.getElementById('val-crop-demand').textContent = `${h.crop_seasonal_demand_m3.toLocaleString()} m³`;
+  document.getElementById('lbl-c-factor').textContent = `${CURRENT_LANG === 'mr' ? 'वाहून जाण्याचा गुणांक (C)' : 'Runoff Coeff (C)'}: ${h.runoff_coefficient_c}`;
+
+  const lenFt = Math.round(pond.dimensions.top_length_m * 3.28);
+  const widFt = Math.round(pond.dimensions.top_width_m * 3.28);
+  const depFt = Math.round(pond.dimensions.depth_m * 3.28);
+  document.getElementById('val-pond-dims').innerHTML = `${pond.dimensions.top_length_m}m × ${pond.dimensions.top_width_m}m × ${pond.dimensions.depth_m}m <span style="font-size:12px; font-weight:700; color:#047857;">(${lenFt} × ${widFt} × ${depFt} ${CURRENT_LANG === 'mr' ? 'फूट' : 'ft'})</span>`;
+  document.getElementById('val-pond-cap').textContent = `${pond.storage_capacity_lakh_liters} ${lakhWord}`;
+  document.getElementById('val-pond-cap-m3').textContent = `${pond.storage_capacity_m3.toLocaleString()} m³`;
+  document.getElementById('val-pond-irrigations').textContent = `${pond.protective_irrigations_provided} ${CURRENT_LANG === 'mr' ? 'संरक्षक सिंचन फेऱ्या' : 'Protective Irrigations'}`;
+  document.getElementById('val-pond-cost').textContent = `₹${pond.costs.total_estimated_inr.toLocaleString()}`;
+
+  const pondSub = subs.eligible_schemes.find(sch => sch.scheme_id === "magel_tyala_shet_tale");
+  if (pondSub) {
+    document.getElementById('val-pond-grant').textContent = `₹${pondSub.subsidy_amount_inr.toLocaleString()} (${CURRENT_LANG === 'mr' ? 'मागेल त्याला' : 'Magel Tyala'})`;
+  }
+
+  // Well recharge details
+  const wellStruct = w.structures.well_recharge_filter || {};
+  if (CURRENT_LANG === 'mr') {
+    document.getElementById('recharge-structures-content').innerHTML = `
+      <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+        <strong>१. विहीर पुनर्भरण ३-थर फिल्टर:</strong> आकारमान २.५ मी × २.० मी × २.० मी. शेतातील गाळलेले पावसाचे पाणी थेट विहिरीत सोडून <strong>${wellStruct.estimated_recharge_volume_m3?.toLocaleString() || '३,५००'} m³</strong> पाणी खडकात मुरवते आणि पाणी पातळी <strong>+२.५ ते +४.० मीटरने</strong> वाढवते.<br>
+        <strong>२. जलकुंड सूक्ष्म साठवण (Jalkund):</strong> ५ मी × ५ मी × २ मी आकाराची ३०० मायक्रॉन फिल्म असलेली टाकी. उन्हाळ्यात ४५,००० लिटर पाणी साठवून १०० आंबा किंवा काजू कलमे जगवते. (खर्च: ₹१२,५००).
+      </div>
+    `;
+  } else {
+    document.getElementById('recharge-structures-content').innerHTML = `
+      <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+        <strong>1. Dug-Well Recharge 3-Tier Filter Chamber:</strong> Sized at 2.5m × 2.0m × 2.0m. Directs filtered runoff into well casing, injecting <strong>${wellStruct.estimated_recharge_volume_m3?.toLocaleString() || '3,500'} m³</strong> into rock fractures, raising water table by <strong>+2.5 to +4.0 meters</strong>.<br>
+        <strong>2. Jalkund Micro-Harvesting:</strong> 5m × 5m × 2m tank with 300μ geomembrane. Stores 45,000 Liters to keep 100 Mango/Cashew trees alive in summer. Cost: ₹12,500.
+      </div>
+    `;
+  }
+
+  // Crops
+  renderDynamicCrops(p.season, p.total_acres, (ACTIVE_SCENARIO === 'elnino') ? 25 : (ACTIVE_SCENARIO === 'severe') ? 45 : 0);
+
+  // Economics
+  const agg = fin.aggregate_summary;
+  document.getElementById('val-tot-cost').textContent = `₹${agg.total_cultivation_investment_inr.toLocaleString()}`;
+  document.getElementById('val-net-profit').textContent = `₹${agg.normal_year_net_profit_inr.toLocaleString()}`;
+  document.getElementById('val-elnino-profit').textContent = `₹${agg.elnino_year_net_profit_inr.toLocaleString()}`;
+  document.getElementById('val-payback').textContent = agg.farm_pond_capital_payback_years ? `${agg.farm_pond_capital_payback_years} ${CURRENT_LANG === 'mr' ? 'वर्षे' : 'Years'}` : (CURRENT_LANG === 'mr' ? '१.१ वर्षे' : '1.1 Years');
+
+  // Subsidies
+  document.getElementById('val-tot-subsidy').textContent = `${CURRENT_LANG === 'mr' ? 'एकूण पात्र अनुदान' : 'Total Eligible'}: ₹${subs.total_potential_subsidy_inr.toLocaleString()}`;
+  const subList = document.getElementById('subsidies-list');
+  subList.innerHTML = '';
+  subs.eligible_schemes.forEach(sc => {
+    const sBox = document.createElement('div');
+    sBox.className = 'subsidy-item';
+    sBox.innerHTML = `
+      <div class="subsidy-header">
+        <strong style="color: #064e3b; font-size: 14px;">${CURRENT_LANG === 'mr' ? sc.name_mr : sc.name_en}</strong>
+        <span class="subsidy-amount">₹${sc.subsidy_amount_inr.toLocaleString()}</span>
+      </div>
+      <p style="font-size: 12px; color: #475569; margin: 4px 0;">${sc.benefit_details}</p>
+      <div style="font-size: 11px; color: #64748b; margin-top: 6px;">
+        <strong>${CURRENT_LANG === 'mr' ? 'आवश्यक कागदपत्रे:' : 'Documents:'}</strong> ${sc.required_documents.join(', ')}
+      </div>
+      <div style="margin-top: 8px;">
+        <a href="${sc.application_portal}" target="_blank" style="color: #0284c7; font-weight: 700; font-size: 12px; text-decoration: none;">${CURRENT_LANG === 'mr' ? 'महाडीबीटी पोर्टलवर अर्ज करा ↗' : 'Apply on MahaDBT Portal ↗'}</a>
+      </div>
+    `;
+    subList.appendChild(sBox);
+  });
+
+  // Mandi rates
+  renderMandiRates(p.district);
+
+  // TAB 5: Official Government Letter
+  const totalSqm = p.total_acres * 4046.86;
+  const pGrant = pondSub ? pondSub.subsidy_amount_inr : 150000;
+  renderOfficialApplicationLetter(p.district, p.taluka, p.total_acres, p.gunthas, totalSqm, s.soil.name_mr, aq.rock_formation, pond.dimensions.top_length_m, pond.dimensions.top_width_m, pond.dimensions.depth_m, lenFt, widFt, depFt, pond.storage_capacity_m3, pond.costs.total_estimated_inr, pGrant, subs.total_potential_subsidy_inr, h.total_harvestable_runoff_m3, 3.2);
+}
+
+function renderDynamicCrops(season, acres, deficitPct) {
+  const container = document.getElementById('crops-container');
+  container.innerHTML = '';
+  const isElNino = deficitPct > 0;
+
+  let crops = [];
+  if (CURRENT_LANG === 'mr') {
+    if (season === 'kharif') {
+      crops = [
+        {
+          name: isElNino ? "दुष्काळ प्रतिकारक भात (कर्जत-१८४ / रत्नागिरी-१)" : "सुवासिक वाडा कोलम / कर्जत-३ भात",
+          timing: isElNino ? "१५ जून - २८ जून" : "०५ जून - २० जून",
+          duration: isElNino ? "१०५ दिवस" : "१३५ दिवस",
+          water: isElNino ? "९५० मिमी" : "१,३०० मिमी",
+          normalYield: (22.0 * acres).toFixed(1) + " क्विंटल",
+          elninoYield: ((22.0 * (1.0 - deficitPct*0.007)) * acres).toFixed(1) + " क्विंटल",
+          tip: isElNino ? "२५ दिवस लवकर तयार होते, पावसाचा उशिरा खंड पडल्यास नुकसान टळते." : "वाशी एपीएमसी बाजारात उच्च भाव; शेततळ्याचे पाणी उपलब्ध असावे.",
+          spray: isElNino ? "१०+ दिवसांचा पावसाचा खंड पडल्यास १% पोटॅशियम क्लोराईड (KCl) ची फवारणी करा." : "फुटवे फुटण्याच्या वेळी नत्र-स्फुरद-पालाश खत द्या."
+        },
+        {
+          name: "दापोली-१ नाचणी / रागी (Dapoli-1 Nachani)",
+          timing: "२० जून - ०५ जुलै",
+          duration: "११० दिवस",
+          water: "४२० मिमी",
+          normalYield: (11.5 * acres).toFixed(1) + " क्विंटल",
+          elninoYield: ((11.5 * (1.0 - deficitPct*0.003)) * acres).toFixed(1) + " क्विंटल",
+          tip: "जांभा उतारावर अत्यल्प पाण्यात तग धरून राहणारे अत्यंत पोषक सी-४ पीक.",
+          spray: "जमिनीत नत्र स्थिरीकरणासाठी तुरीचे आंतरपीक घ्या."
+        }
+      ];
+    } else if (season === 'rabi') {
+      crops = [
+        {
+          name: "कोकण वाल (जोडपीक / Relay Crop)",
+          timing: "२० ऑक्टोबर - १० नोव्हेंबर",
+          duration: "११५ दिवस",
+          water: "२८० मिमी",
+          normalYield: (6.0 * acres).toFixed(1) + " क्विंटल",
+          elninoYield: ((6.0 * 0.8) * acres).toFixed(1) + " क्विंटल",
+          tip: "भात कापणीपूर्वी १० दिवस आधी उभ्या भातात वाल पेरणी करून जमिनीतल्या ओलाव्याचा १००% वापर होतो.",
+          spray: "जमिनीतील ओलावा टिकवण्यासाठी भाताच्या पेंढ्याचे आच्छादन करा."
+        },
+        {
+          name: "दापोली-१ कुळीथ / हुलगा (Kulith)",
+          timing: "०१ नोव्हेंबर - २० नोव्हेंबर",
+          duration: "९५ दिवस",
+          water: "२२० मिमी",
+          normalYield: (5.2 * acres).toFixed(1) + " क्विंटल",
+          elninoYield: ((5.2 * 0.88) * acres).toFixed(1) + " क्विंटल",
+          tip: "खोल जाणारी मुळे जमिनीखालचा भूजल ओलावा शोषून घेतात.",
+          spray: "फुलोरा अवस्थेत २% युरियाची एक जीवनरक्षक फवारणी करा."
+        }
+      ];
+    } else {
+      crops = [
+        {
+          name: "हापूस आंबा (GI रत्नागिरी / देवगड)",
+          timing: "फुलोरा निगा: ऑक्टोबर - जानेवारी",
+          duration: "बारमाही (तोडणी मार्च - मे)",
+          water: "७०० मिमी",
+          normalYield: (320 * acres).toFixed(0) + " पेट्या",
+          elninoYield: (320 * acres * (1.0 - deficitPct*0.012)).toFixed(0) + " पेट्या",
+          tip: "उबदार रात्रींमुळे मोहोर गळतो; ऑगस्ट अखेरीस कल्टार (Cultar) चा योग्य वापर करा.",
+          spray: "एकसारखा मोहोर येण्यासाठी नोव्हेंबरमध्ये १% पोटॅशियम नायट्रेट (KNO3) फवारा."
+        },
+        {
+          name: "काजू (वेंगुर्ला-४ / वेंगुर्ला-७)",
+          timing: "तोडणी: फेब्रुवारी - एप्रिल",
+          duration: "बारमाही",
+          water: "५०० मिमी",
+          normalYield: (8.0 * acres).toFixed(1) + " क्विंटल",
+          elninoYield: ((8.0 * 0.85) * acres).toFixed(1) + " क्विंटल",
+          tip: "उन्हाळ्यात खडकाळ जांभा जमिनीत पाण्याचा ताण सहन करणारे मजबूत पीक.",
+          spray: "पालवी फुटताना ढेकण्या (टी मॉस्किटो बग) नियंत्रणासाठी लॅम्बडा सायहेलोथ्रिन फवारा."
+        }
+      ];
+    }
+  } else {
+    // English Version
+    if (season === 'kharif') {
+      crops = [
+        {
+          name: isElNino ? "Drought-Resilient Rice (Karjat-184 / Ratnagiri-1)" : "Premium Aromatic Rice (Wada Kolam / Karjat-3)",
+          timing: isElNino ? "June 15 - June 28" : "June 05 - June 20",
+          duration: isElNino ? "105 days" : "135 days",
+          water: isElNino ? "950 mm" : "1,300 mm",
+          normalYield: (22.0 * acres).toFixed(1) + " Quintals",
+          elninoYield: ((22.0 * (1.0 - deficitPct*0.007)) * acres).toFixed(1) + " Quintals",
+          tip: isElNino ? "Matures 25 days earlier, escaping late monsoon dry spell cutoffs." : "High market price at APMC Vashi; requires pond backup.",
+          spray: isElNino ? "Foliar spray of 1% KCl during 10+ day dry breaks." : "Apply balanced NPK at tillering."
+        },
+        {
+          name: "Finger Millet / Nachani (Dapoli-1)",
+          timing: "June 20 - July 05",
+          duration: "110 days",
+          water: "420 mm",
+          normalYield: (11.5 * acres).toFixed(1) + " Quintals",
+          elninoYield: ((11.5 * (1.0 - deficitPct*0.003)) * acres).toFixed(1) + " Quintals",
+          tip: "Ultra-hardy C4 crop. Thrives on laterite slopes with minimal water.",
+          spray: "Intercrop with pigeon pea (Tur) for nitrogen fixation."
+        }
+      ];
+    } else if (season === 'rabi') {
+      crops = [
+        {
+          name: "Konkan Wal / Field Bean (Relay Sowing)",
+          timing: "October 20 - November 10",
+          duration: "115 days",
+          water: "280 mm",
+          normalYield: (6.0 * acres).toFixed(1) + " Quintals",
+          elninoYield: ((6.0 * 0.8) * acres).toFixed(1) + " Quintals",
+          tip: "Zero-tillage relay sown in standing rice 10 days before harvest using residual moisture.",
+          spray: "Apply straw mulch to prevent soil cracking."
+        },
+        {
+          name: "Kulith / Horsegram (Dapoli-1)",
+          timing: "November 01 - November 20",
+          duration: "95 days",
+          water: "220 mm",
+          normalYield: (5.2 * acres).toFixed(1) + " Quintals",
+          elninoYield: ((5.2 * 0.88) * acres).toFixed(1) + " Quintals",
+          tip: "Deep taproot system reaches sub-surface aquifer moisture.",
+          spray: "Single life-saving spray of 2% urea at flowering."
+        }
+      ];
+    } else {
+      crops = [
+        {
+          name: "Alphonso Mango / Hapus (GI Ratnagiri / Devgad)",
+          timing: "Flowering Care: October - January",
+          duration: "Perennial (Harvest March - May)",
+          water: "700 mm",
+          normalYield: (320 * acres).toFixed(0) + " boxes",
+          elninoYield: (320 * acres * (1.0 - deficitPct*0.012)).toFixed(0) + " boxes",
+          tip: "Warm winter nights ruin flowering; apply Cultar in late August.",
+          spray: "Spray 1% Potassium Nitrate (KNO3) in November to stimulate uniform flowering."
+        },
+        {
+          name: "Cashew / Kaju (Vengurla-4 / Vengurla-7)",
+          timing: "Harvest February - April",
+          duration: "Perennial",
+          water: "500 mm",
+          normalYield: (8.0 * acres).toFixed(1) + " quintals",
+          elninoYield: ((8.0 * 0.85) * acres).toFixed(1) + " quintals",
+          tip: "Tolerates stony laterite slopes and summer moisture stress.",
+          spray: "Spray Lambda-cyhalothrin against Tea Mosquito Bug during flushing."
+        }
+      ];
+    }
+  }
+
+  crops.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'crop-card';
+    card.innerHTML = `
+      <div class="crop-card-top">
+        <div>
+          <h4>${c.name}</h4>
+          <small style="color: #64748b;">${c.duration} | ${CURRENT_LANG === 'mr' ? 'पाण्याची गरज' : 'Water Need'}: ${c.water}</small>
+        </div>
+        <span class="crop-badge">${c.timing}</span>
+      </div>
+      <div class="crop-stats">
+        <div>${CURRENT_LANG === 'mr' ? 'सरासरी उत्पादन:' : 'Normal Yield:'} <strong>${c.normalYield}</strong></div>
+        <div style="color: #ea580c;">${CURRENT_LANG === 'mr' ? 'एल निनो मधील उत्पादन:' : 'El Niño Yield:'} <strong>${c.elninoYield}</strong></div>
+        <div>${CURRENT_LANG === 'mr' ? 'घट प्रमाण:' : 'Yield Drop:'} <strong>-${deficitPct > 0 ? (deficitPct*0.65).toFixed(0) : 0}%</strong></div>
+      </div>
+      <div class="crop-tip">
+        <strong>🛡️ ${CURRENT_LANG === 'mr' ? 'हवामान सुरक्षा उपाय:' : 'Climate Defense:'}</strong> ${c.tip}<br>
+        <strong>⚠️ ${CURRENT_LANG === 'mr' ? 'आणीबाणी फवारणी:' : 'Crisis Spray:'}</strong> ${c.spray}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function renderDynamicSubsidies(pGrant, pCost, dSub, dCost, plantCost, water) {
+  const container = document.getElementById('subsidies-list');
+  const isNoAsset = (water === "rainfed" || water === "no_asset" || water === "plan_new_well");
+
+  if (CURRENT_LANG === 'mr') {
+    let itemsHtml = "";
+    if (isNoAsset) {
+      itemsHtml += `
+        <div class="subsidy-item" style="border: 2px solid #047857; background: #f0fdf4;">
+          <div class="subsidy-header">
+            <strong style="color: #064e3b; font-size: 14.5px;">⭐ मागेल त्याला नवीन विहीर योजना / बिरसा मुंडा कृषी क्रांती योजना</strong>
+            <span class="subsidy-amount" style="background:#047857; color:#fff; padding:3px 8px; border-radius:4px;">₹४,००,००० (१००% मोफत)</span>
+          </div>
+          <p style="font-size: 12px; color: #166534; margin: 4px 0;"><strong>विशेष कोरडवाहू योजना:</strong> ज्या शेतकऱ्यांकडे सध्या विहीर नाही, त्यांना १४ ते १८ मीटर खोल व ६ मी व्यास नवीन सिंचन विहीर खोदण्यासाठी, सिमेंट रिंग व पंपसेटसाठी १००% मोफत अनुदान.</p>
+          <div style="font-size: 11px; color: #64748b; margin-top: 6px;"><strong>आवश्यक कागदपत्रे:</strong> ७/१२ उतारा (विहीर नोंद नसलेला), ८-अ, आधार लिंक बँक पासबुक, तलाठी पंचनामा</div>
+          <div style="margin-top: 8px;"><a href="https://mahadbt.maharashtra.gov.in" target="_blank" style="color: #0284c7; font-weight: 700; font-size: 12px; text-decoration: none;">महाडीबीटी पोर्टलवर नवीन विहिरीसाठी अर्ज करा ↗</a></div>
+        </div>
+      `;
+    } else {
+      itemsHtml += `
+        <div class="subsidy-item">
+          <div class="subsidy-header">
+            <strong style="color: #064e3b; font-size: 14px;">विहीर / कूपनलिका भूजल पुनर्भरण अनुदान (GSDA / PoCRA)</strong>
+            <span class="subsidy-amount">₹२५,०००</span>
+          </div>
+          <p style="font-size: 12px; color: #475569; margin: 4px 0;">३-थर फिल्टर चेंबर उभारणी व शेतातील पावसाचे पाणी थेट विहिरीच्या भेगांमध्ये मुरवून भूजल पातळी वाढवण्यासाठी थेट अनुदान.</p>
+          <div style="font-size: 11px; color: #64748b; margin-top: 6px;"><strong>आवश्यक कागदपत्रे:</strong> ७/१२ उतारा, विहीर नोंद प्रमाणपत्र, फोटो</div>
+          <div style="margin-top: 8px;"><a href="https://mahadbt.maharashtra.gov.in" target="_blank" style="color: #0284c7; font-weight: 700; font-size: 12px; text-decoration: none;">महाडीबीटी पोर्टलवर थेट अर्ज करा ↗</a></div>
+        </div>
+      `;
+    }
+
+    itemsHtml += `
+      <div class="subsidy-item">
+        <div class="subsidy-header">
+          <strong style="color: #064e3b; font-size: 14px;">मागेल त्याला शेततळे योजना (Magel Tyala Shet Tale)</strong>
+          <span class="subsidy-amount">₹${pGrant.toLocaleString()}</span>
+        </div>
+        <p style="font-size: 12px; color: #475569; margin: 4px 0;">खोदकामासाठी ₹७५,००० + ५०० मायक्रॉन आयएसआय प्रमाणित प्लास्टिक अस्तरीकरणासाठी ₹७५,०००. शेततळ्याचा १००% खर्च शासनाकडून मिळतो.</p>
+        <div style="font-size: 11px; color: #64748b; margin-top: 6px;"><strong>आवश्यक कागदपत्रे:</strong> ७/१२ उतारा, ८-अ, आधार लिंक बँक पासबुक, शेततळे स्थळ पंचनामा</div>
+        <div style="margin-top: 8px;"><a href="https://mahadbt.maharashtra.gov.in" target="_blank" style="color: #0284c7; font-weight: 700; font-size: 12px; text-decoration: none;">महाडीबीटी पोर्टलवर थेट अर्ज करा ↗</a></div>
+      </div>
+      <div class="subsidy-item">
+        <div class="subsidy-header">
+          <strong style="color: #064e3b; font-size: 14px;">प्रधानमंत्री कृषी सिंचन योजना (PMKSY ठिबक सिंचन ५५% अनुदान)</strong>
+          <span class="subsidy-amount">₹${dSub.toLocaleString()}</span>
+        </div>
+        <p style="font-size: 12px; color: #475569; margin: 4px 0;">ठिबक सिंचन संचावर ५५% भांडवली अनुदान (एकूण संच खर्च: ₹${dCost.toLocaleString()}).</p>
+        <div style="margin-top: 8px;"><a href="https://mahadbt.maharashtra.gov.in" target="_blank" style="color: #0284c7; font-weight: 700; font-size: 12px; text-decoration: none;">महाडीबीटी पोर्टलवर थेट अर्ज करा ↗</a></div>
+      </div>
+    `;
+    container.innerHTML = itemsHtml;
+  } else {
+    let itemsHtml = "";
+    if (isNoAsset) {
+      itemsHtml += `
+        <div class="subsidy-item" style="border: 2px solid #047857; background: #f0fdf4;">
+          <div class="subsidy-header">
+            <strong style="color: #064e3b; font-size: 14.5px;">⭐ Magel Tyala Navin Vihir Scheme (100% Free New Well Grant)</strong>
+            <span class="subsidy-amount" style="background:#047857; color:#fff; padding:3px 8px; border-radius:4px;">₹4,00,000</span>
+          </div>
+          <p style="font-size: 12px; color: #166534; margin: 4px 0;"><strong>Dedicated Rainfed Scheme:</strong> 100% grant for digging a 14m-18m deep open irrigation well + cement lining rings + electric/solar pump set for farmers with no existing well.</p>
+          <div style="font-size: 11px; color: #64748b; margin-top: 6px;"><strong>Documents:</strong> 7/12 (No well recorded), 8-A, Aadhaar Bank Passbook</div>
+          <div style="margin-top: 8px;"><a href="https://mahadbt.maharashtra.gov.in" target="_blank" style="color: #0284c7; font-weight: 700; font-size: 12px; text-decoration: none;">Apply for New Well on MahaDBT ↗</a></div>
+        </div>
+      `;
+    } else {
+      itemsHtml += `
+        <div class="subsidy-item">
+          <div class="subsidy-header">
+            <strong style="color: #064e3b; font-size: 14px;">Dug Well / Borewell Aquifer Recharge Grant (विहीर पुनर्भरण)</strong>
+            <span class="subsidy-amount">₹25,000</span>
+          </div>
+          <p style="font-size: 12px; color: #475569; margin: 4px 0;">GSDA / PoCRA grant for 3-tier graded silt filter chamber to recharge sub-surface basalt aquifer.</p>
+          <div style="font-size: 11px; color: #64748b; margin-top: 6px;"><strong>Documents:</strong> 7/12 Extract, Well Ownership Certificate</div>
+          <div style="margin-top: 8px;"><a href="https://mahadbt.maharashtra.gov.in" target="_blank" style="color: #0284c7; font-weight: 700; font-size: 12px; text-decoration: none;">Apply on MahaDBT Portal ↗</a></div>
+        </div>
+      `;
+    }
+
+    itemsHtml += `
+      <div class="subsidy-item">
+        <div class="subsidy-header">
+          <strong style="color: #064e3b; font-size: 14px;">Magel Tyala Shet Tale (मागेल त्याला शेततळे)</strong>
+          <span class="subsidy-amount">₹${pGrant.toLocaleString()}</span>
+        </div>
+        <p style="font-size: 12px; color: #475569; margin: 4px 0;">₹75,000 for excavation + ₹75,000 for 500-micron ISI geomembrane plastic lining. Covers entire farm pond cost.</p>
+        <div style="font-size: 11px; color: #64748b; margin-top: 6px;"><strong>Documents:</strong> 7/12 Extract, 8-A, Aadhaar Bank Passbook</div>
+        <div style="margin-top: 8px;"><a href="https://mahadbt.maharashtra.gov.in" target="_blank" style="color: #0284c7; font-weight: 700; font-size: 12px; text-decoration: none;">Apply on MahaDBT Portal ↗</a></div>
+      </div>
+      <div class="subsidy-item">
+        <div class="subsidy-header">
+          <strong style="color: #064e3b; font-size: 14px;">PMKSY - Drip Irrigation Subsidy (ठिबक सिंचन ५५% अनुदान)</strong>
+          <span class="subsidy-amount">₹${dSub.toLocaleString()}</span>
+        </div>
+        <p style="font-size: 12px; color: #475569; margin: 4px 0;">55% state & central capital subsidy for inline drip pipes and filters (Total System Cost: ₹${dCost.toLocaleString()}).</p>
+        <div style="margin-top: 8px;"><a href="https://mahadbt.maharashtra.gov.in" target="_blank" style="color: #0284c7; font-weight: 700; font-size: 12px; text-decoration: none;">Apply on MahaDBT Portal ↗</a></div>
+      </div>
+    `;
+    container.innerHTML = itemsHtml;
+  }
+}
+
+function renderMandiRates(district) {
+  const mandiDiv = document.getElementById('mandi-rates-list');
+  mandiDiv.innerHTML = '';
+
+  const mandiName = (district === "Ratnagiri" || district === "Sindhudurg") ? "रत्नागिरी / कोल्हापूर मुख्य बाजार" : "नवी मुंबई (वाशी) व कल्याण एपीएमसी";
+  const items = [
+    { crop: CURRENT_LANG === 'mr' ? "कोकण भात (Paddy - Karjat/Ratnagiri)" : "Konkan Paddy (Karjat/Ratnagiri)", modal: 2450, msp: 2300 },
+    { crop: CURRENT_LANG === 'mr' ? "नाचणी / रागी (Finger Millet)" : "Finger Millet / Nachani", modal: 4290, msp: 4290 },
+    { crop: CURRENT_LANG === 'mr' ? "कोकण वाल (Field Bean)" : "Konkan Wal (Field Bean)", modal: 8400, msp: 6800 },
+    { crop: CURRENT_LANG === 'mr' ? "हापूस आंबा (Alphonso - Box of 4 Doz)" : "Alphonso Mango (4 Doz Box)", modal: 2800, msp: 1800 },
+    { crop: CURRENT_LANG === 'mr' ? "काजू बी (Raw Cashew Nut)" : "Raw Cashew Nut (Vengurla)", modal: 12200, msp: 10500 }
+  ];
+
+  let html = `<div style="font-size:11.5px; color:#64748b; margin-bottom:8px;"><strong>${CURRENT_LANG === 'mr' ? 'बाजारपेठ:' : 'Market:'}</strong> ${mandiName}</div>`;
+  html += `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">`;
+  items.forEach(i => {
+    html += `
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px; font-size:12px;">
+        <div style="font-weight:700; color:#0f172a;">${i.crop}</div>
+        <div style="display:flex; justify-content:space-between; margin-top:4px;">
+          <span style="color:#047857; font-weight:800;">₹${i.modal.toLocaleString()}</span>
+          <span style="color:#64748b; font-size:11px;">MSP: ₹${i.msp.toLocaleString()}</span>
+        </div>
+      </div>
+    `;
+  });
+  html += `</div>`;
+  mandiDiv.innerHTML = html;
+}
+
+// TAB 5: Formal Marathi Government Application Letter Generator
+function renderOfficialApplicationLetter(district, taluka, acres, gunthas, totalSqm, soilName, aquiferRock, pLen, pWid, pDep, lenFt, widFt, depFt, pCap, pCost, pondGrant, totalSubsidy, runoffM3, liftM, water) {
+  const container = document.getElementById('official-letter-container');
+  const today = new Date().toLocaleDateString('mr-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const appNo = `KKAI-${district.substring(0,3).toUpperCase()}-${Math.floor(100000 + Math.random() * 900000)}`;
+  const isNoAsset = (water === "rainfed" || water === "no_asset" || water === "plan_new_well");
+
+  const letterSubject = isNoAsset ? 
+    `'मागेल त्याला नवीन सिंचन विहीर' (₹४,००,००० अनुदान) व 'मागेल त्याला शेततळे' (५०० मायक्रॉन प्लास्टिक) तांत्रिक अहवालानुसार मंजुरी मिळण्याबाबत.` :
+    `'मागेल त्याला शेततळे' (५०० मायक्रॉन प्लास्टिक अस्तरीकरण) व विहीर पुनर्भरण योजनेअंतर्गत अनुदान मंजुरी मिळण्याबाबत.`;
+
+  container.innerHTML = `
+    <div class="letter-header">
+      <div class="letter-gov-title">महाराष्ट्र शासन — कृषी विभाग</div>
+      <div style="font-size: 13px; font-weight: 700; color: #334155;">पंचायत समिती / तालुका कृषी अधिकारी कार्यालय, तालुका: ${taluka}, जिल्हा: ${district}</div>
+      <div class="letter-form-title">विहित नमुना अर्ज: ${isNoAsset ? 'नवीन सिंचन विहीर व शेततळे अनुदान मागणी पत्र' : 'मागेल त्याला शेततळे व विहीर पुनर्भरण अनुदान मागणी पत्र'}</div>
+      <div style="font-size: 11px; color: #64748b; margin-top: 4px;">अर्ज संदर्भ क्र.: <strong>${appNo}</strong> | तारीख: <strong>${today}</strong></div>
+    </div>
+
+    <div class="letter-to-block">
+      <strong>प्रति,</strong><br>
+      मा. तालुका कृषी अधिकारी साहेब,<br>
+      तालुका कृषी कार्यालय, तालुका: <strong>${taluka}</strong>, जिल्हा: <strong>${district}</strong>, महाराष्ट्र राज्य.
+    </div>
+
+    <div class="letter-subject">
+      <strong>विषय:</strong> ${letterSubject}
+    </div>
+
+    <p style="font-size: 12.5px; margin-bottom: 12px; line-height: 1.6;">
+      <strong>महोदय,</strong><br>
+      मी खालील स्वाक्षरी करणार शेतकरी, मौजे <strong>${taluka}</strong>, जि. <strong>${district}</strong> येथील रहिवासी असून माझ्या शेतजमिनीच्या जलसंधारणासाठी व आगामी एल निनो हवामान संकटापासून पिकांचे रक्षण करण्यासाठी 'कोकण कृषी AI' तांत्रिक सर्वेक्षणानुसार प्रमाणित ${isNoAsset ? 'नवीन विहीर खोदकाम व शेततळे' : 'शेततळे व विहीर पुनर्भरण'} कामासाठी अनुदान मागणी अर्ज सादर करीत आहे.
+    </p>
+
+    <table class="letter-table">
+      <tr>
+        <th>१. अर्जदार शेतकऱ्याचे नाव व पत्ता</th>
+        <td>श्री. ......................................................, मु.पो. ${taluka}, जि. ${district}</td>
+      </tr>
+      <tr>
+        <th>२. जमिनीचा गट / सर्व्हे नंबर व क्षेत्र</th>
+        <td>गट क्र.: ............. | एकूण क्षेत्र: <strong>${acres.toFixed(2)} एकर (${gunthas} गुंठे = ${totalSqm.toLocaleString()} चौ.मी.)</strong></td>
+      </tr>
+      <tr>
+        <th>३. जमिनीचा प्रकार व खडक रचना</th>
+        <td>${soilName} | खडक: <strong>${aquiferRock}</strong></td>
+      </tr>
+      <tr>
+        <th>४. शेतातून उपलब्ध होणारे पावसाचे पाणी</th>
+        <td>वार्षिक अंदाजित अपधाव (Runoff): <strong>${(runoffM3/100).toFixed(2)} लाख लिटर (${runoffM3.toLocaleString()} m³)</strong></td>
+      </tr>
+      <tr>
+        <th>५. शिफारस केलेले शेततळ्याचे आकारमान</th>
+        <td><strong>${pLen} मी × ${pWid} मी × ${pDep} मी (${lenFt} × ${widFt} × ${depFt} फूट)</strong></td>
+      </tr>
+      <tr>
+        <th>६. पाणी साठवणूक क्षमता व अस्तरीकरण</th>
+        <td><strong>${(pCap/100).toFixed(1)} लाख लिटर</strong> (५०० मायक्रॉन यूव्ही स्टॅबिलाइझ्ड प्लास्टिक फिल्म)</td>
+      </tr>
+      <tr>
+        <th>७. अनुज्ञेय शेततळे शासकीय अनुदान</th>
+        <td><strong>₹${pondGrant.toLocaleString()}</strong> (मागेल त्याला शेततळे शासन निर्णय क्र. संकीर्ण-२०१६)</td>
+      </tr>
+      <tr>
+        <th>८. ${isNoAsset ? 'नवीन विहीर अनुदान मागणी (Aquifer Tap)' : 'विहीर पुनर्भरण चेंबर'}</th>
+        <td><strong>${isNoAsset ? '₹४,००,००० (मागेल त्याला नवीन विहीर योजना / बिरसा मुंडा योजना)' : `२.५ मी × २.० मी × २.० मी (पाणी पातळी वाढ: +${liftM} मी)`}</strong></td>
+      </tr>
+      <tr>
+        <th>९. एकूण पात्र शासकीय अनुदान</th>
+        <td style="color:#047857; font-weight:800; font-size:13.5px;">₹${totalSubsidy.toLocaleString()}</td>
+      </tr>
+    </table>
+
+    <div class="letter-declaration">
+      <strong>शेतकरी हमीपत्र व घोषणा:</strong><br>
+      १. मी प्रमाणित करतो की सदर शेतजमीन माझ्या प्रत्यक्ष वहिवाटीत असून ७/१२ उताऱ्यावरील सर्व नोंदी अद्ययावत आहेत.<br>
+      २. शेततळे खोदकाम व प्लास्टिक अस्तरीकरण शासन मानकांनुसार पूर्ण करून जलसंधारणाचा लाभ घेण्यास मी बांधील आहे.<br>
+      ३. ${isNoAsset ? 'माझ्या ७/१२ उताऱ्यावर सध्या कोणतीही सिंचन विहीर अस्तित्वात नाही व मी नवीन विहीर अनुदानासाठी पात्र आहे.' : 'विहीर पुनर्भरण चेंबरचे बांधकाम जीएसडीए मानकांनुसार पूर्ण केले जाईल.'}<br>
+      ४. सोबत आवश्यक कागदपत्रे: ७/१२ उतारा, ८-अ खाते उतारा, आधार कार्ड प्रत, बँक पासबुक प्रत व स्थळ पाहणी नकाशा जोडले आहेत.
+    </div>
+
+    <div class="letter-sign-block">
+      <div>
+        ठिकाण: <strong>${taluka}</strong><br>
+        दिनांक: <strong>${today}</strong>
+      </div>
+      <div style="text-align: right;">
+        ...................................................<br>
+        <strong>अर्जदार शेतकरी स्वाक्षरी</strong><br>
+        मोबाईल क्र.: .....................................
+      </div>
+    </div>
+  `;
+}
+
+function switchTab(tabId, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById(tabId);
+  if (target) target.style.display = 'block';
+  if (el) el.classList.add('active');
+}
+
+function exportDossierReport() {
+  window.print();
+}
+
+function toggleLanguage() {
+  CURRENT_LANG = CURRENT_LANG === 'mr' ? 'en' : 'mr';
+  const dict = I18N[CURRENT_LANG];
+
+  document.getElementById('txt-app-title').innerHTML = dict.appTitle;
+  document.getElementById('txt-app-subtitle').textContent = dict.appSubtitle;
+  document.getElementById('btn-lang-toggle').textContent = dict.langBtn;
+  document.getElementById('txt-sec-intake').textContent = dict.intakeTitle;
+  document.getElementById('lbl-district').innerHTML = `<span>${dict.districtLbl}</span>`;
+  document.getElementById('lbl-taluka').innerHTML = `<span>${dict.talukaLbl}</span>`;
+  document.getElementById('lbl-landholding').innerHTML = `<span>${dict.landLbl}</span> <span style="font-weight: 700; color: var(--primary); font-size: 11px;">${CURRENT_LANG === 'mr' ? '१ एकर = ४० गुंठे' : '1 Acre = 40 Gunthas'}</span>`;
+  document.getElementById('lbl-water-source').innerHTML = `<span>${dict.waterLbl}</span>`;
+  document.getElementById('lbl-season').innerHTML = `<span>${dict.seasonLbl}</span>`;
+
+  document.getElementById('txt-generate-title').textContent = dict.generateBtnTitle;
+  document.getElementById('txt-generate-sub').textContent = dict.generateBtnSub;
+
+  document.getElementById('txt-scenario-head').innerHTML = dict.scenarioHead;
+  document.getElementById('txt-scenario-subtitle').textContent = dict.scenarioSub;
+  document.getElementById('btn-scen-elnino').innerHTML = dict.scenElnino;
+  document.getElementById('btn-scen-normal').innerHTML = dict.scenNormal;
+  document.getElementById('btn-scen-severe').innerHTML = dict.scenSevere;
+
+  document.getElementById('txt-strip-loc').textContent = dict.stripLoc;
+  document.getElementById('txt-strip-soil').textContent = dict.stripSoil;
+  document.getElementById('txt-strip-temp').textContent = dict.stripWeather;
+  document.getElementById('txt-strip-moist').textContent = dict.stripMoisture;
+  document.getElementById('txt-strip-enso').textContent = dict.stripEnso;
+
+  document.getElementById('tab-btn-water').textContent = dict.tabWater;
+  document.getElementById('tab-btn-crops').textContent = dict.tabCrops;
+  document.getElementById('tab-btn-finance').textContent = dict.tabFinance;
+  document.getElementById('tab-btn-subsidies').textContent = dict.tabSubsidies;
+  document.getElementById('tab-btn-letter').textContent = dict.tabLetter;
+
+  document.getElementById('txt-aquifer-title').textContent = dict.aquiferTitle;
+  document.getElementById('lbl-aq-rock').textContent = dict.lblAqRock;
+  document.getElementById('lbl-aq-wt').textContent = dict.lblAqWt;
+  document.getElementById('lbl-aq-dry').textContent = dict.lblAqDry;
+
+  document.getElementById('txt-card-water-title').textContent = dict.cardWaterTitle;
+  document.getElementById('lbl-runoff-m3').textContent = dict.lblRunoff;
+  document.getElementById('lbl-crop-demand').textContent = dict.lblCropDemand;
+  document.getElementById('txt-card-pond-title').textContent = dict.cardPondTitle;
+  document.getElementById('lbl-pond-dims').textContent = dict.lblPondDims;
+  document.getElementById('lbl-pond-cap').textContent = dict.lblPondCap;
+  document.getElementById('lbl-pond-cost').textContent = dict.lblPondCost;
+  document.getElementById('lbl-pond-grant').textContent = dict.lblPondGrant;
+  document.getElementById('txt-card-recharge-title').textContent = dict.cardRechargeTitle;
+
+  document.getElementById('txt-card-crop-title').textContent = dict.cardCropTitle;
+  document.getElementById('txt-card-fin-title').textContent = dict.cardFinTitle;
+  document.getElementById('lbl-tot-cost').textContent = dict.lblTotCost;
+  document.getElementById('lbl-net-profit').textContent = dict.lblNetProfit;
+  document.getElementById('lbl-elnino-profit').textContent = dict.lblElninoProfit;
+  document.getElementById('lbl-payback').textContent = dict.lblPayback;
+  document.getElementById('txt-card-prices-title').textContent = dict.cardPricesTitle;
+  document.getElementById('txt-card-sub-title').textContent = dict.cardSubTitle;
+  document.getElementById('txt-legend-title').textContent = dict.legendTitle;
+
+  runReactiveCalculation();
+}
+</script>
+</body>
+</html>

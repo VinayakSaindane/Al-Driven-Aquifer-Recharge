@@ -1,0 +1,15 @@
+{
+  "generated_at": "2026-09-29T04:22:35.919189+00:00",
+  "output": "data/rainfall.csv",
+  "rainfall_source": "https://power.larc.nasa.gov/api/temporal/monthly/point",
+  "rainfall_variable": "PRECTOTCORR",
+  "rainfall_method": "district centroid monthly values summed to annual millimetres",
+  "enso_source": "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt",
+  "enso_method": "JJA ONI anomaly >= 0.5 C, falling back to seasonal maximum",
+  "start_year": 1981,
+  "end_year": 2025,
+  "limitations": [
+    "centroid sampling is not a gridded rainfall surface",
+    "ONI is a Pacific teleconnection indicator, not local rainfall causation"
+  ]
+}

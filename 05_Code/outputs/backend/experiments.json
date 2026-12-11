@@ -1,0 +1,119 @@
+{
+  "generated_at": "2026-09-29T04:23:27.879925+00:00",
+  "quality": {
+    "invalid_repaired": 0,
+    "source_layers": 9,
+    "projected_crs": "EPSG:32643",
+    "climate_source": "data/rainfall.csv"
+  },
+  "experiments": [
+    {
+      "experiment_id": "gis_only",
+      "features": [
+        "slope_zone",
+        "soil",
+        "lithology",
+        "geomorphology",
+        "lulc",
+        "lineament_density",
+        "drainage_density",
+        "distance_to_lineament_m",
+        "distance_to_drainage_m"
+      ],
+      "samples": 1500,
+      "train_size": 1200,
+      "validation_size": 300,
+      "metrics": {
+        "accuracy": 0.89,
+        "precision_weighted": 0.8813073471301319,
+        "recall_weighted": 0.89,
+        "f1_weighted": 0.8832112349336216
+      },
+      "spatial_validation_f1": [
+        0.85186821723625,
+        0.8537234042553192,
+        0.8432331107347882,
+        0.8725108828536013
+      ],
+      "classes": [
+        "High",
+        "Low",
+        "Moderate"
+      ],
+      "model": "XGBClassifier"
+    },
+    {
+      "experiment_id": "gis_rainfall",
+      "features": [
+        "slope_zone",
+        "soil",
+        "lithology",
+        "geomorphology",
+        "lulc",
+        "lineament_density",
+        "drainage_density",
+        "distance_to_lineament_m",
+        "distance_to_drainage_m",
+        "annual_rainfall_mm"
+      ],
+      "samples": 1500,
+      "train_size": 1200,
+      "validation_size": 300,
+      "metrics": {
+        "accuracy": 0.89,
+        "precision_weighted": 0.8813073471301319,
+        "recall_weighted": 0.89,
+        "f1_weighted": 0.8832112349336216
+      },
+      "spatial_validation_f1": [
+        0.8494201746757597,
+        0.8674922600619194,
+        0.8432331107347882,
+        0.8759401587447458
+      ],
+      "classes": [
+        "High",
+        "Low",
+        "Moderate"
+      ],
+      "model": "XGBClassifier"
+    },
+    {
+      "experiment_id": "gis_rainfall_elnino",
+      "features": [
+        "slope_zone",
+        "soil",
+        "lithology",
+        "geomorphology",
+        "lulc",
+        "lineament_density",
+        "drainage_density",
+        "distance_to_lineament_m",
+        "distance_to_drainage_m",
+        "annual_rainfall_mm",
+        "is_el_nino"
+      ],
+      "samples": 1500,
+      "train_size": 1200,
+      "validation_size": 300,
+      "metrics": {
+        "accuracy": 0.8933333333333333,
+        "precision_weighted": 0.8855555555555557,
+        "recall_weighted": 0.8933333333333333,
+        "f1_weighted": 0.8856735421441304
+      },
+      "spatial_validation_f1": [
+        0.8494201746757597,
+        0.8674922600619194,
+        0.8432331107347882,
+        0.8759401587447458
+      ],
+      "classes": [
+        "High",
+        "Low",
+        "Moderate"
+      ],
+      "model": "XGBClassifier"
+    }
+  ]
+}

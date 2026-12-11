@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it as below."
+title: "Konkan Krishi AI: AI-Driven Aquifer Recharge Potential Mapping Using GIS and Historical El Niño Rainfall Data via XGBoost"
+type: software
+authors:
+  - given-names: Drashti
+    family-names: Gudhka
+    affiliation: "K J Somaiya Institute of Technology"
+  - given-names: Vinayak
+    family-names: Saindane
+    affiliation: "K J Somaiya Institute of Technology"
+  - given-names: Meet
+    family-names: Patel
+    affiliation: "K J Somaiya Institute of Technology"
+repository-code: "https://github.com/VinayakSaindane/Al-Driven-Aquifer-Recharge"
+license: MIT
+version: "2.0.0"
+date-released: "2026-12-11"
+keywords:
+  - aquifer recharge
+  - XGBoost
+  - GIS
+  - El Niño
+  - ENSO
+  - groundwater
+  - Konkan
+  - FastAPI

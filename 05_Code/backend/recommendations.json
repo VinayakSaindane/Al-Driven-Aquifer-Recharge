@@ -1,0 +1,28 @@
+{
+  "structures": [
+    {
+      "name": "Check Dam",
+      "score": 1.0,
+      "reasons": ["low slope", "measurable drainage density"],
+      "limits": ["requires channel survey and flood-flow design"]
+    },
+    {
+      "name": "Recharge Trench",
+      "score": 1.0,
+      "reasons": ["high or moderate recharge prediction", "low-to-moderate slope"],
+      "limits": ["requires infiltration test and setback verification"]
+    },
+    {
+      "name": "Recharge Well",
+      "score": 1.0,
+      "reasons": ["lineament proximity or density", "high groundwater prospect"],
+      "limits": ["requires hydrogeological and water-quality assessment"]
+    },
+    {
+      "name": "Percolation Pit",
+      "score": 1.0,
+      "reasons": ["fallback structure for distributed infiltration"],
+      "limits": ["requires soil permeability and maintenance assessment"]
+    }
+  ]
+}
