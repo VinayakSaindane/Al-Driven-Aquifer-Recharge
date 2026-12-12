@@ -43,6 +43,18 @@ def _load_recharge_priority() -> gpd.GeoDataFrame:
     return k_gdf
 
 
+@lru_cache(maxsize=1)
+def _load_recharge_structure() -> gpd.GeoDataFrame:
+    path = DATA_DIR / "recharge_structure.geojson"
+    if not path.exists():
+        return gpd.GeoDataFrame()
+    gdf = gpd.read_file(path)
+    k_gdf = gdf[gdf["DTENAME"].isin(KONKAN_DISTRICTS)].copy()
+    if k_gdf.crs != WEB_CRS:
+        k_gdf = k_gdf.to_crs(WEB_CRS)
+    return k_gdf
+
+
 # Curated Soil Profiles for Konkan Agro-Ecological Zones
 SOIL_PROFILES = {
     "laterite_jambha": {
@@ -99,6 +111,7 @@ def diagnose_location(
     admin_gdf = _load_admin()
     gw_gdf = _load_groundwater()
     rp_gdf = _load_recharge_priority()
+    rs_gdf = _load_recharge_structure()
 
     # 1. District and Taluka match
     admin_match = admin_gdf[admin_gdf.contains(point)]
@@ -128,6 +141,15 @@ def diagnose_location(
         recharge_priority = str(rp_match.iloc[0].get("Recharge_priority", "Moderate"))
     else:
         recharge_priority = "Moderate"
+
+    # 3b. GIS-mapped Recharge Structure (GSDA/MRSAC)
+    gis_structure = None
+    if not rs_gdf.empty:
+        rs_match = rs_gdf[rs_gdf.contains(point)]
+        if not rs_match.empty:
+            val = rs_match.iloc[0].get("Recharge_Str")
+            if val is not None and str(val).strip():
+                gis_structure = str(val).strip()
 
     # 4. Resolve dominant soil type
     if soil_override and soil_override in SOIL_PROFILES:
@@ -183,6 +205,7 @@ def diagnose_location(
         "agro_climatic_zone": zone_name,
         "groundwater_prospect": gw_zone,
         "recharge_suitability": recharge_priority,
+        "gis_recommended_structure": gis_structure or recommended_primary_structure,
         "soil": soil_profile,
         "aquifer": {
             "rock_formation": rock_formation,

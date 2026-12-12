@@ -92,10 +92,40 @@ def test_diagnose_endpoint():
     assert data["input_profile"]["total_acres"] == 2.5
     assert data["spatial_diagnostic"]["district"] == "Ratnagiri"
     assert "Deep Red Laterite" in data["spatial_diagnostic"]["soil"]["name_en"]
+    assert data["spatial_diagnostic"]["gis_recommended_structure"]
+    assert data["ml_prediction"]["status"] == "success"
+    assert data["ml_prediction"]["predicted_class"] in ["High", "Moderate", "Low"]
+    assert data["ml_prediction"]["confidence_pct"] > 0
     assert data["water_and_recharge"]["hydrology"]["total_harvestable_runoff_m3"] > 0
     assert len(data["crop_intelligence"]["recommendations"]["kharif_monsoon"]) > 0
     assert len(data["financial_economics"]["crops_evaluated"]) > 0
     assert len(data["government_subsidies"]["eligible_schemes"]) >= 2
+
+
+def test_diagnose_climate_scenario_override():
+    base = {
+        "latitude": 16.99,
+        "longitude": 73.30,
+        "taluka": "Ratnagiri",
+        "district": "Ratnagiri",
+        "acres": 2.0,
+        "gunthas": 0.0,
+        "water_source": "rainfed",
+        "season": "kharif",
+    }
+    res_norm = client.post("/api/farmer/diagnose", json={**base, "climate_scenario": "normal"}).json()
+    res_sev = client.post("/api/farmer/diagnose", json={**base, "climate_scenario": "severe"}).json()
+    assert res_norm["water_and_recharge"]["hydrology"]["total_harvestable_runoff_m3"] > res_sev["water_and_recharge"]["hydrology"]["total_harvestable_runoff_m3"]
+
+
+def test_export_dossier_bilingual():
+    diag = client.post("/api/farmer/diagnose", json={
+        "latitude": 16.99, "longitude": 73.30, "acres": 1.5, "gunthas": 0.0, "water_source": "open_well"
+    }).json()
+    for lang in ("en", "mr"):
+        res = client.post("/api/farmer/export-dossier", json={"diagnose_payload": diag, "language": lang})
+        assert res.status_code == 200
+        assert "<!DOCTYPE html>" in res.text
 
 
 def test_scenario_simulate():

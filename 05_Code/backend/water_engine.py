@@ -86,48 +86,57 @@ def _size_aquifer_intervention(runoff_m3: float, water_source: str, soil: dict) 
         # Farmer has NO existing well or wants to tap the aquifer
         return {
             "type": "new_well_aquifer_tap",
-            "name_en": "New Irrigation Dug-Well Tapping Aquifer + Runoff Silt Chamber (नवीन विहीर व पुनर्भरण)",
+            "name_en": "New Irrigation Dug-Well Tapping Aquifer + Runoff Silt Chamber",
             "name_mr": "नवीन विहीर खोदणे (भूजल साठ्याचा उपसा) व जल पुनर्भरण यंत्रणा",
             "dimensions": "६.० मीटर व्यास × १४ ते १८ मीटर खोली (मुरुम व भेगाळलेल्या बेसाल्ट खडकाचा थर)",
+            "dimensions_en": "6.0m diameter × 14–18m depth (into weathered murum & fractured basalt)",
             "filter_pack_spec": "पावसाळ्यात शेतातून वाहणारे जास्तीचे पाणी गाळण्यासाठी दगडी गाळ-सापळा (Silt Trap) व विहिरीत थेट पाणी सोडण्यासाठी रिव्हर ग्रॅव्हल व वाळूचे ३ थर.",
             "recharge_capacity_m3": min(4200.0, round(runoff_m3 * 0.45, 1)),
             "water_table_lift_meters": "दर तासाला २,२०० ते ३,५०० लिटर सुरक्षित भूजल उपसा क्षमता",
+            "water_table_lift_en": "Safe aquifer yield of 2,200–3,500 Liters/hour",
             "irrigation_extension_days": "रब्बी हंगामात (नोव्हेंबर-फेब्रुवारी) पिकांना हमखास पाणी व उन्हाळ्यात फळबाग जगवणे",
             "estimated_cost_inr": 400000,
             "eligible_subsidy_inr": 400000,
             "subsidy_name": "मागेल त्याला नवीन विहीर योजना / बिरसा मुंडा कृषी क्रांती योजना (१००% मोफत - ₹४ लाख)",
-            "guidance_mr": "तुमच्याकडे सध्या पाण्याचा स्त्रोत नसल्यास शासनाच्या १००% अनुदानातून भूजलाचा वेध घेऊन नवीन विहीर खोदा आणि पावसाळ्यात शेततळ्याचे पाणी गाळून विहिरीत सोडा."
+            "guidance_mr": "तुमच्याकडे सध्या पाण्याचा स्त्रोत नसल्यास शासनाच्या १००% अनुदानातून भूजलाचा वेध घेऊन नवीन विहीर खोदा आणि पावसाळ्यात शेततळ्याचे पाणी गाळून विहिरीत सोडा.",
+            "guidance_en": "Since you have no existing water asset, dig a new irrigation well under 100% Govt subsidy and channel filtered monsoon runoff into it."
         }
     elif water_source == "borewell":
         return {
             "type": "borewell_casing_recharge",
-            "name_en": "Borewell Deep Aquifer Casing Recharge Shaft (कूपनलिका पुनर्भरण शाफ्ट)",
+            "name_en": "Borewell Deep Aquifer Casing Recharge Shaft",
             "name_mr": "कूपनलिका (बोअरवेल) खोल भूजल पुनर्भरण शाफ्ट",
             "dimensions": "२.० मी × २.० मी × २.५ मी खोलीचा खड्डा, केसिंग पाईपला ५ मिमी छिद्रे व व्ही-वायर मेश जाळी",
+            "dimensions_en": "2.0m × 2.0m × 2.5m pit around slotted casing pipe with V-wire mesh",
             "filter_pack_spec": "तळाशी ४० मिमी खडी, मध्यभागी २० मिमी ग्रॅव्हल, वर ३०० मिमी जाड वाळूचा थर व नायलॉन मेश फिल्टर.",
             "recharge_capacity_m3": min(4500.0, round(runoff_m3 * 0.40, 1)),
             "water_table_lift_meters": "खोल बेसाल्ट भेगांमध्ये +३.५ ते ५.० मीटर भूजल पातळी वाढ",
+            "water_table_lift_en": "+3.5m to +5.0m water-table rise in deep basalt fractures",
             "irrigation_extension_days": "उन्हाळ्यात बोअरवेल कोरडी पडण्यापासून १००% संरक्षण",
             "estimated_cost_inr": 32000,
             "eligible_subsidy_inr": 25000,
             "subsidy_name": "जीएसडीए भूजल पुनर्भरण अनुदान योजना (₹२५,०००)",
-            "guidance_mr": "बोअरवेलच्या सभोवताली पुनर्भरण खड्डा करून शेतातील स्वच्छ पाणी खोल खडकात मुरवा, जेणेकरून उन्हाळ्यात बोअरवेल आटणार नाही."
+            "guidance_mr": "बोअरवेलच्या सभोवताली पुनर्भरण खड्डा करून शेतातील स्वच्छ पाणी खोल खडकात मुरवा, जेणेकरून उन्हाळ्यात बोअरवेल आटणार नाही.",
+            "guidance_en": "Build a recharge pit around the borewell casing to inject filtered rainwater into deep rock fractures so the borewell does not run dry in summer."
         }
     else:
         # Standard open well recharge filter
         return {
             "type": "dug_well_recharge",
-            "name_en": "Dug Well Recharge 3-Tier Graded Filter Chamber (विहीर पुनर्भरण ३-थर फिल्टर)",
+            "name_en": "Dug Well Recharge 3-Tier Graded Filter Chamber",
             "name_mr": "विहीर जल पुनर्भरण ३-स्तर फिल्टर चेंबर",
             "dimensions": "२.५ मी लांबी × २.० मी रुंदी × २.० मी खोलीचे पक्के बांधकाम चेंबर",
+            "dimensions_en": "2.5m × 2.0m × 2.0m masonry 3-tier graded filter chamber",
             "filter_pack_spec": "तळाशी ४०० मिमी बेसाल्ट खडी (४० मिमी), मध्यभागी ४०० मिमी ग्रॅव्हल (२० मिमी), वर ३०० मिमी जाड वाळू व १५० जीएसएम जिओटेक्सटाईल मेम्ब्रेन.",
             "recharge_capacity_m3": min(3500.0, round(runoff_m3 * 0.40, 1)),
             "water_table_lift_meters": "विहिरीच्या पाणी पातळीत +२.५ ते +३.८ मीटर वाढ",
+            "water_table_lift_en": "+2.5m to +3.8m rise in open well water level",
             "irrigation_extension_days": "विहिरीतील पाणी एप्रिल/मे महिन्यापर्यंत ६० ते ७५ दिवस जास्त टिकते",
             "estimated_cost_inr": 28500,
             "eligible_subsidy_inr": 25000,
             "subsidy_name": "विहीर पुनर्भरण शासकीय अनुदान योजना (₹२५,०००)",
-            "guidance_mr": "शेतातील पावसाचे गाळलेले पाणी थेट विहिरीच्या भेगांमध्ये मुरवून उन्हाळ्यात उपशाची क्षमता वाढवा."
+            "guidance_mr": "शेतातील पावसाचे गाळलेले पाणी थेट विहिरीच्या भेगांमध्ये मुरवून उन्हाळ्यात उपशाची क्षमता वाढवा.",
+            "guidance_en": "Channel filtered monsoon runoff into your existing open well to replenish basalt fractures and extend summer irrigation by 60–75 days."
         }
 
 

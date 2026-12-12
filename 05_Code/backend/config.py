@@ -24,6 +24,15 @@ DISTRICT_DISPLAY = {
     "Sindhudurg": "Sindhudurg (सिंधुदुर्ग)"
 }
 
+# Normal annual monsoon rainfall baselines (mm) by Konkan district
+DISTRICT_ANNUAL_RAINFALL_MM = {
+    "Palghar": 2450.0,
+    "Thane": 2600.0,
+    "Raigarh": 3150.0,
+    "Ratnagiri": 3350.0,
+    "Sindhudurg": 3250.0,
+}
+
 # Taluka Centroids (Latitude, Longitude) for rapid geographic zooming & fallback lookups
 TALUKA_CENTROIDS = {
     # Palghar (7)

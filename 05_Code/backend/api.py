@@ -17,7 +17,7 @@ from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .config import KONKAN_DISTRICTS, DISTRICT_DISPLAY, TALUKA_CENTROIDS, DATA_DIR, OUTPUT_DIR, ROOT
+from .config import KONKAN_DISTRICTS, DISTRICT_DISPLAY, DISTRICT_ANNUAL_RAINFALL_MM, TALUKA_CENTROIDS, DATA_DIR, OUTPUT_DIR, ROOT
 from .live_enso import fetch_live_oni
 from .live_weather import fetch_live_weather
 from .live_mandi import fetch_live_mandi_prices
@@ -26,6 +26,7 @@ from .water_engine import calculate_water_budget
 from .crop_engine import recommend_crops
 from .economics_engine import calculate_farm_financials
 from .subsidy_engine import match_subsidies
+from .ml_engine import predict_recharge_potential
 
 app = FastAPI(
     title="Konkan Krishi AI - Climate & Water Intelligence Engine",
@@ -82,6 +83,7 @@ class FarmerDiagnoseRequest(BaseModel):
     water_source: str = Field("rainfed", description="Water asset: rainfed, open_well, borewell, farm_pond, river_lift")
     season: str = Field("kharif", description="Season: kharif, rabi, summer, perennial")
     farming_goal: str = Field("max_profit", description="Goal: max_profit, water_security, orchard_investment")
+    climate_scenario: Optional[str] = Field("live", description="Scenario override: live, normal, elnino, severe")
 
 
 class ScenarioSimulateRequest(BaseModel):
@@ -174,10 +176,49 @@ def diagnose_farmer_plan(req: FarmerDiagnoseRequest) -> dict:
     )
     soil_profile = spatial_result["soil"]
 
-    # 2. Live NOAA ENSO Status
-    enso_data = fetch_live_oni()
-    impact_konkan = enso_data.get("impact_konkan", {})
-    rainfall_deficit = impact_konkan.get("rainfall_deficit_pct", 0.0)
+    # 2. Live NOAA ENSO Status + Scenario Override
+    enso_data = dict(fetch_live_oni())
+    impact_konkan = dict(enso_data.get("impact_konkan", {}))
+    scen = (req.climate_scenario or "live").lower()
+    if scen == "normal":
+        rainfall_deficit = 0.0
+        is_el_nino_flag = 0
+        enso_data["oni_anomaly"] = 0.0
+        enso_data["severity_score"] = 0.15
+        enso_data["category"] = "ENSO Neutral (Simulated Normal Monsoon)"
+        impact_konkan["rainfall_deficit_pct"] = 0.0
+        enso_data["impact_konkan"] = impact_konkan
+    elif scen == "elnino":
+        rainfall_deficit = 25.0
+        is_el_nino_flag = 1
+        enso_data["oni_anomaly"] = 1.6
+        enso_data["severity_score"] = 0.80
+        enso_data["category"] = "Simulated El Niño (25% Deficit)"
+        impact_konkan["rainfall_deficit_pct"] = 25.0
+        enso_data["impact_konkan"] = impact_konkan
+    elif scen == "severe":
+        rainfall_deficit = 45.0
+        is_el_nino_flag = 1
+        enso_data["oni_anomaly"] = 2.4
+        enso_data["severity_score"] = 0.95
+        enso_data["category"] = "Simulated Severe Drought (45% Deficit)"
+        impact_konkan["rainfall_deficit_pct"] = 45.0
+        enso_data["impact_konkan"] = impact_konkan
+    else:
+        rainfall_deficit = impact_konkan.get("rainfall_deficit_pct", 0.0)
+        is_el_nino_flag = 1 if enso_data.get("oni_anomaly", 0.0) >= 0.5 else 0
+
+    district_rainfall_mm = DISTRICT_ANNUAL_RAINFALL_MM.get(spatial_result["district"], 3000.0)
+
+    # 2b. Live XGBoost + SHAP Aquifer Recharge ML Prediction
+    ml_prediction = predict_recharge_potential(
+        latitude=req.latitude,
+        longitude=req.longitude,
+        district=spatial_result["district"],
+        soil_code=soil_profile["soil_code"],
+        annual_rainfall_mm=round(district_rainfall_mm * (1.0 - rainfall_deficit / 100.0), 1),
+        is_el_nino=is_el_nino_flag,
+    )
 
     # 3. Live Open-Meteo Agro Weather & Soil Moisture
     weather_data = fetch_live_weather(req.latitude, req.longitude)
@@ -190,7 +231,7 @@ def diagnose_farmer_plan(req: FarmerDiagnoseRequest) -> dict:
         acres=req.acres,
         gunthas=req.gunthas,
         soil_profile=soil_profile,
-        annual_rainfall_mm=3000.0,
+        annual_rainfall_mm=district_rainfall_mm,
         rainfall_deficit_pct=rainfall_deficit,
         existing_water_source=req.water_source
     )
@@ -245,9 +286,11 @@ def diagnose_farmer_plan(req: FarmerDiagnoseRequest) -> dict:
             "total_acres": round(req.acres + (req.gunthas / 40.0), 2),
             "water_source": req.water_source,
             "season": req.season,
-            "farming_goal": req.farming_goal
+            "farming_goal": req.farming_goal,
+            "climate_scenario": scen
         },
         "spatial_diagnostic": spatial_result,
+        "ml_prediction": ml_prediction,
         "climate_live": {
             "enso": enso_data,
             "local_weather": weather_data

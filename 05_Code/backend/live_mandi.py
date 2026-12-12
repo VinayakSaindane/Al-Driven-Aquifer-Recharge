@@ -180,6 +180,39 @@ def _build_commodity_registry(live_feeds: dict) -> Dict[str, Any]:
             "markets": ["APMC Vashi", "APMC Kalyan"],
             "is_live_benchmarked": True
         },
+        "tomato": {
+            "name": "Tomato (टोमॅटो)",
+            "unit": "quintal",
+            "category": "Vegetable",
+            "modal_price": tomato_q,
+            "min_price": int(tomato_q * 0.85),
+            "max_price": int(tomato_q * 1.2),
+            "msp_floor": None,
+            "markets": ["APMC Vashi", "APMC Kalyan"],
+            "is_live_benchmarked": True
+        },
+        "brinjal": {
+            "name": "Brinjal (वांगी)",
+            "unit": "quintal",
+            "category": "Vegetable",
+            "modal_price": brinjal_q,
+            "min_price": int(brinjal_q * 0.85),
+            "max_price": int(brinjal_q * 1.2),
+            "msp_floor": None,
+            "markets": ["APMC Vashi", "APMC Kalyan"],
+            "is_live_benchmarked": True
+        },
+        "onion": {
+            "name": "Onion (कांदा)",
+            "unit": "quintal",
+            "category": "Vegetable",
+            "modal_price": onion_q,
+            "min_price": int(onion_q * 0.85),
+            "max_price": int(onion_q * 1.2),
+            "msp_floor": None,
+            "markets": ["APMC Vashi", "APMC Lasalgaon"],
+            "is_live_benchmarked": True
+        },
         "sweet_corn": {
             "name": "Sweet Corn (स्वीट कॉर्न)",
             "unit": "quintal",

@@ -26,12 +26,14 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder, OneHotEncoder
 from xgboost import XGBClassifier
 
+from .config import KONKAN_DISTRICTS
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 OUTPUT = ROOT / "outputs" / "backend"
 PROJECTED_CRS = "EPSG:32643"
 WEB_CRS = "EPSG:4326"
-DISTRICTS = ["Thane", "Palghar", "Raigarh", "Nashik"]
+DISTRICTS = list(KONKAN_DISTRICTS)
 TARGET = "recharge_class"
 GIS_FEATURES = [
     "slope_zone", "soil", "lithology", "geomorphology", "lulc",
@@ -41,7 +43,10 @@ GIS_FEATURES = [
 
 
 def _load(name: str) -> gpd.GeoDataFrame:
-    return gpd.read_file(DATA / name)
+    path = DATA / name
+    if not path.exists():
+        return gpd.GeoDataFrame(columns=["geometry"], geometry="geometry", crs=WEB_CRS)
+    return gpd.read_file(path)
 
 
 def _repair(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:

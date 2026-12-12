@@ -922,6 +922,7 @@ header {
           </div>
           <div class="map-btn-group">
             <button class="map-ctrl-btn" id="btn-map-draw" onclick="toggleCustomDrawMode()">✏️ स्वतःची जमीन आखा (Draw Land)</button>
+            <button class="map-ctrl-btn" id="btn-map-movepin" onclick="toggleMovePinMode()">📍 जागा बदला (Move Pin)</button>
             <button class="map-ctrl-btn" id="btn-map-recenter" onclick="resetToAutoPlot()">🎯 जमिनीवर झूम (Zoom Plot)</button>
           </div>
         </div>
@@ -1335,15 +1336,18 @@ let CORNER_MARKERS = [];
 let CUSTOM_DRAW_POINTS = [];
 let CUSTOM_DRAW_LINE = null;
 let IS_CUSTOM_DRAW_ACTIVE = false;
+let IS_MOVE_PIN_ACTIVE = false;
 let CURRENT_CENTER_LAT = 16.9902;
 let CURRENT_CENTER_LON = 73.3120;
 
 function initMap() {
   const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxNativeZoom: 17,
     maxZoom: 19,
     attribution: 'Esri World Imagery'
   });
   const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxNativeZoom: 18,
     maxZoom: 19,
     attribution: '© OpenStreetMap contributors'
   });
@@ -1356,6 +1360,7 @@ function initMap() {
   MAP = L.map('map-container', {
     center: [16.9902, 73.3120],
     zoom: 15,
+    maxZoom: 18,
     layers: [satLayer]
   });
 
@@ -1364,9 +1369,23 @@ function initMap() {
       handleCustomDrawClick(e.latlng);
       return;
     }
-    updatePlottedFarm(e.latlng.lat, e.latlng.lng);
-    triggerDynamicCalculation(e.latlng.lat, e.latlng.lng);
+    if (IS_MOVE_PIN_ACTIVE) {
+      IS_MOVE_PIN_ACTIVE = false;
+      const moveBtn = document.getElementById('btn-map-movepin');
+      if (moveBtn) moveBtn.classList.remove('active');
+      MAP.getContainer().style.cursor = '';
+      updatePlottedFarm(e.latlng.lat, e.latlng.lng);
+      triggerDynamicCalculation(e.latlng.lat, e.latlng.lng);
+    }
   });
+}
+
+function toggleMovePinMode() {
+  if (IS_CUSTOM_DRAW_ACTIVE) cancelCustomDraw();
+  IS_MOVE_PIN_ACTIVE = !IS_MOVE_PIN_ACTIVE;
+  const btn = document.getElementById('btn-map-movepin');
+  if (btn) btn.classList.toggle('active', IS_MOVE_PIN_ACTIVE);
+  MAP.getContainer().style.cursor = IS_MOVE_PIN_ACTIVE ? 'crosshair' : '';
 }
 
 function switchBaseLayer(type) {
@@ -1542,7 +1561,12 @@ function updatePlottedFarm(lat, lon) {
     fillColor: '#38bdf8',
     fillOpacity: 0.65
   }).addTo(MAP);
-  POND_POLYGON.bindTooltip(`<b>💧 प्रस्तावित शेततळे (Farm Pond Footprint)</b><br>आकार: ${Math.round(pSide)}मी × ${Math.round(pSide)}मी<br>५०० मायक्रॉन प्लास्टिक अस्तरीकरण`, { sticky: true });
+  POND_POLYGON.bindTooltip(
+    CURRENT_LANG === 'mr'
+      ? `<b>💧 प्रस्तावित शेततळे (Farm Pond)</b><br>आकार: ${Math.round(pSide)}मी × ${Math.round(pSide)}मी<br>५०० मायक्रॉन प्लास्टिक अस्तरीकरण`
+      : `<b>💧 Proposed Farm Pond (Shet Tale)</b><br>Footprint: ${Math.round(pSide)}m × ${Math.round(pSide)}m<br>500-micron UV geomembrane lining`,
+    { sticky: true }
+  );
 
   // 5. Proposed Aquifer Well / Recharge Shaft Point Marker
   const wellLat = lat - (dLat * 0.35);
@@ -1555,15 +1579,20 @@ function updatePlottedFarm(lat, lon) {
       iconAnchor: [14, 14]
     })
   }).addTo(MAP);
-  AQUIFER_WELL_MARKER.bindTooltip(`<b>🪨 भूजल विहीर / पुनर्भरण केंद्र</b><br>भूजल पातळी वेध व गाळणी चेंबर`, { sticky: true });
+  AQUIFER_WELL_MARKER.bindTooltip(
+    CURRENT_LANG === 'mr'
+      ? `<b>🪨 भूजल विहीर / पुनर्भरण केंद्र</b><br>भूजल पातळी वेध व गाळणी चेंबर`
+      : `<b>🪨 Aquifer Well / Recharge Filter</b><br>3-tier silt-trap recharge chamber`,
+    { sticky: true }
+  );
 
   // Update Floating Information Pill on the Map
   document.getElementById('pill-plot-area').textContent = `${totalAcres.toFixed(2)} ${CURRENT_LANG === 'mr' ? 'एकर' : 'Ac'} (${totalGunthas} ${CURRENT_LANG === 'mr' ? 'गुंठे' : 'G'})`;
   document.getElementById('pill-plot-dims').textContent = `${plotLen}मी × ${plotWid}मी (${totalSqm.toLocaleString()} चौ.मी.)`;
   document.getElementById('pill-plot-perim').textContent = `${perimeter} ${CURRENT_LANG === 'mr' ? 'मीटर' : 'm'}`;
 
-  // Smooth fit to the plotted parcel so the user directly sees their land on satellite view
-  MAP.fitBounds(FARM_POLYGON.getBounds().pad(0.35));
+  // Smooth fit to the plotted parcel capped at zoom 17 so satellite tiles never show "No map data available"
+  MAP.fitBounds(FARM_POLYGON.getBounds().pad(0.35), { maxZoom: 17 });
 }
 
 function updateMarker(lat, lon) {
@@ -1752,7 +1781,8 @@ async function triggerDynamicCalculation(customLat, customLon) {
         gunthas: gunthas,
         water_source: water,
         season: season,
-        farming_goal: 'max_profit'
+        farming_goal: 'max_profit',
+        climate_scenario: ACTIVE_SCENARIO
       })
     });
 
@@ -2031,16 +2061,33 @@ function renderLiveDiagnosis(data) {
   document.getElementById('strip-weather').textContent = `${curWeather.temperature_c || 28}°C (${curWeather.condition || 'Clear'})`;
   document.getElementById('strip-moisture').textContent = `${soilMoist.rootzone_7_to_28cm_m3m3 || 0.22} m³/m³`;
 
-  // Aquifer Card Updates
-  document.getElementById('val-aquifer-badge').textContent = CURRENT_LANG === 'mr' ? 
-    (s.groundwater_prospect === 'High' ? 'जास्त भूजल साठा' : s.groundwater_prospect === 'Low' ? 'कमी भूजल साठा' : 'मध्यम भूजल साठा') :
-    `${s.groundwater_prospect} Aquifer Prospect`;
+  const ensoInfo = data.climate_live?.enso || {};
+  if (ensoInfo.category) {
+    document.getElementById('strip-enso').textContent = ensoInfo.category;
+    const ensoBadge = document.getElementById('txt-enso-status');
+    if (ensoBadge) {
+      ensoBadge.textContent = `${ensoInfo.category} (ONI ${ensoInfo.oni_anomaly ?? ''})`;
+    }
+  }
+
+  // Aquifer Card Updates + Live XGBoost ML Prediction
+  const mlPred = data.ml_prediction || {};
+  const mlBadgeText = mlPred.predicted_class
+    ? `XGBoost: ${mlPred.predicted_class} (${mlPred.confidence_pct}%)`
+    : (CURRENT_LANG === 'mr'
+        ? (s.groundwater_prospect === 'High' ? 'जास्त भूजल साठा' : s.groundwater_prospect === 'Low' ? 'कमी भूजल साठा' : 'मध्यम भूजल साठा')
+        : `${s.groundwater_prospect} Aquifer Prospect`);
+  document.getElementById('val-aquifer-badge').textContent = mlBadgeText;
   document.getElementById('val-aquifer-rock').textContent = aq.rock_formation || "Basalt & Laterite";
   document.getElementById('val-aquifer-wt').textContent = `${aq.seasonal_water_table_depths?.post_monsoon_october_m || 2.5}m Depth`;
   document.getElementById('val-aquifer-dry').textContent = aq.seasonal_water_table_depths?.elnino_depletion_advancement || "Dries 7 weeks earlier";
 
+  const topDriver = (mlPred.top_drivers && mlPred.top_drivers[0])
+    ? `${mlPred.top_drivers[0].feature} (${mlPred.top_drivers[0].direction})`
+    : 'GIS & Monsoon Anomaly';
   document.getElementById('txt-aquifer-explanation').innerHTML = `
     <strong>${CURRENT_LANG === 'mr' ? 'तुमच्या जमिनीखालील भूजल वास्तव:' : 'Underground Aquifer Reality:'}</strong> ${aq.behavior_summary || s.soil.water_retention_capacity}<br>
+    <strong>${CURRENT_LANG === 'mr' ? '🤖 AI भूजल पुनर्भरण वर्गीकरण:' : '🤖 XGBoost Aquifer Recharge Prediction:'}</strong> ${mlPred.predicted_class || s.recharge_suitability} (${mlPred.confidence_pct || 89}% confidence) · <em>Key driver: ${topDriver}</em> · GIS Structure: <strong>${s.gis_recommended_structure || aq.primary_recommended_structure || 'Farm Pond'}</strong><br>
     <strong>${CURRENT_LANG === 'mr' ? '💡 शेततळ्याची आवश्यकता व फायदा:' : '💡 Why You Need A Storage Structure & How It Helps:'}</strong> ${aq.why_structure_helps || ''}<br>
     <strong>${CURRENT_LANG === 'mr' ? '🌾 हंगामी कृषी भूजल नियोजन:' : '🌾 Agricultural Aquifer Plan:'}</strong> ${aq.seasonal_agri_usage || ''}
   `;
@@ -2066,26 +2113,53 @@ function renderLiveDiagnosis(data) {
     document.getElementById('val-pond-grant').textContent = `₹${pondSub.subsidy_amount_inr.toLocaleString()} (${CURRENT_LANG === 'mr' ? 'मागेल त्याला' : 'Magel Tyala'})`;
   }
 
-  // Well recharge details
+  // Well recharge details (dynamic based on water_source & backend recharge_capacity_m3)
   const wellStruct = w.structures.well_recharge_filter || {};
+  const jalkund = w.structures.jalkund || {};
+  const rechargeCap = wellStruct.recharge_capacity_m3 ? wellStruct.recharge_capacity_m3.toLocaleString() : '3,500';
   if (CURRENT_LANG === 'mr') {
     document.getElementById('recharge-structures-content').innerHTML = `
       <div style="font-size: 13px; color: #334155; line-height: 1.6;">
-        <strong>१. विहीर पुनर्भरण ३-थर फिल्टर:</strong> आकारमान २.५ मी × २.० मी × २.० मी. शेतातील गाळलेले पावसाचे पाणी थेट विहिरीत सोडून <strong>${wellStruct.estimated_recharge_volume_m3?.toLocaleString() || '३,५००'} m³</strong> पाणी खडकात मुरवते आणि पाणी पातळी <strong>+२.५ ते +४.० मीटरने</strong> वाढवते.<br>
-        <strong>२. जलकुंड सूक्ष्म साठवण (Jalkund):</strong> ५ मी × ५ मी × २ मी आकाराची ३०० मायक्रॉन फिल्म असलेली टाकी. उन्हाळ्यात ४५,००० लिटर पाणी साठवून १०० आंबा किंवा काजू कलमे जगवते. (खर्च: ₹१२,५००).
+        <strong>१. ${wellStruct.name_mr || 'विहीर पुनर्भरण ३-थर फिल्टर'}:</strong> ${wellStruct.dimensions || '२.५ मी × २.० मी × २.० मी'}. क्षमता: <strong>${rechargeCap} m³</strong>. ${wellStruct.water_table_lift_meters || ''} — ${wellStruct.guidance_mr || ''}<br>
+        <strong>२. ${jalkund.name_mr || 'जलकुंड सूक्ष्म साठवण'}:</strong> ${jalkund.dimensions || '५ मी × ५ मी × २ मी'} (${(jalkund.capacity_liters || 45000).toLocaleString()} लिटर). ${jalkund.trees_supported_summer || ''}. (खर्च: ₹${(jalkund.estimated_cost_inr || 12500).toLocaleString()}).
       </div>
     `;
   } else {
     document.getElementById('recharge-structures-content').innerHTML = `
       <div style="font-size: 13px; color: #334155; line-height: 1.6;">
-        <strong>1. Dug-Well Recharge 3-Tier Filter Chamber:</strong> Sized at 2.5m × 2.0m × 2.0m. Directs filtered runoff into well casing, injecting <strong>${wellStruct.estimated_recharge_volume_m3?.toLocaleString() || '3,500'} m³</strong> into rock fractures, raising water table by <strong>+2.5 to +4.0 meters</strong>.<br>
-        <strong>2. Jalkund Micro-Harvesting:</strong> 5m × 5m × 2m tank with 300μ geomembrane. Stores 45,000 Liters to keep 100 Mango/Cashew trees alive in summer. Cost: ₹12,500.
+        <strong>1. ${wellStruct.name_en || 'Dug-Well Recharge 3-Tier Filter Chamber'}:</strong> ${wellStruct.dimensions_en || '2.5m × 2.0m × 2.0m masonry chamber'}. Recharge Capacity: <strong>${rechargeCap} m³</strong>. ${wellStruct.water_table_lift_en || '+2.5m to +3.8m water-table rise'}. ${wellStruct.guidance_en || ''}<br>
+        <strong>2. ${jalkund.name_en || 'Jalkund Micro-Harvesting'}:</strong> ${jalkund.dimensions || '5m × 5m × 2m'} (${(jalkund.capacity_liters || 45000).toLocaleString()} L). ${jalkund.trees_supported_summer || ''}. Cost: ₹${(jalkund.estimated_cost_inr || 12500).toLocaleString()}.
       </div>
     `;
   }
 
-  // Crops
-  renderDynamicCrops(p.season, p.total_acres, (ACTIVE_SCENARIO === 'elnino') ? 25 : (ACTIVE_SCENARIO === 'severe') ? 45 : 0);
+  // Crops (render live backend crop_intelligence)
+  const cropRecs = data.crop_intelligence?.recommendations || {};
+  const seasonKey = p.season === 'kharif' ? 'kharif_monsoon' : p.season === 'rabi' ? 'rabi_post_monsoon' : 'perennial_horticulture';
+  const backendCrops = cropRecs[seasonKey] || cropRecs.kharif_monsoon || [];
+  if (backendCrops.length > 0) {
+    const cContainer = document.getElementById('crops-container');
+    cContainer.innerHTML = '';
+    backendCrops.forEach(c => {
+      const cName = CURRENT_LANG === 'mr' ? c.name_mr : c.name_en;
+      const card = document.createElement('div');
+      card.className = 'crop-card';
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="color:#064e3b; font-size:14px;">🌱 ${cName}</strong>
+          <span style="background:#ecfdf5; color:#047857; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700;">${c.duration_days}</span>
+        </div>
+        <div style="font-size:12px; color:#475569; margin-bottom:4px;">
+          <strong>${CURRENT_LANG === 'mr' ? 'अपेक्षित उत्पादन (सामान्य / एल निनो):' : 'Expected Yield (Normal / El Niño):'}</strong>
+          ${c.total_farm_expected_yield_normal} / <span style="color:#dc2626; font-weight:700;">${c.total_farm_expected_yield_elnino}</span> ${c.yield_unit === 'box_of_4_dozen' ? 'boxes (4 doz)' : c.yield_unit}
+        </div>
+        <div style="font-size:11.5px; color:#334155;">${c.elnino_advantage}</div>
+      `;
+      cContainer.appendChild(card);
+    });
+  } else {
+    renderDynamicCrops(p.season, p.total_acres, (ACTIVE_SCENARIO === 'elnino') ? 25 : (ACTIVE_SCENARIO === 'severe') ? 45 : 0);
+  }
 
   // Economics
   const agg = fin.aggregate_summary;
@@ -2117,13 +2191,32 @@ function renderLiveDiagnosis(data) {
     subList.appendChild(sBox);
   });
 
-  // Mandi rates
-  renderMandiRates(p.district);
+  // Mandi rates (render live backend APMC crops_evaluated if available)
+  if (fin.crops_evaluated && fin.crops_evaluated.length > 0) {
+    const mandiDiv = document.getElementById('mandi-rates-list');
+    let mHtml = `<div style="font-size:11.5px; color:#64748b; margin-bottom:8px;"><strong>${CURRENT_LANG === 'mr' ? 'थेट APMC बाजारभाव:' : 'Live APMC Benchmarks:'}</strong> ${p.district}</div><div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">`;
+    fin.crops_evaluated.forEach(c => {
+      const cTitle = CURRENT_LANG === 'mr' ? (c.crop_name_mr || c.crop_name) : c.crop_name;
+      mHtml += `
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px; font-size:12px;">
+          <div style="font-weight:700; color:#0f172a;">${cTitle}</div>
+          <div style="display:flex; justify-content:space-between; margin-top:4px;">
+            <span style="color:#047857; font-weight:800;">₹${(c.pricing?.live_modal_price || 0).toLocaleString()} / ${c.pricing?.unit || 'qtl'}</span>
+            <span style="color:#64748b; font-size:11px;">${c.pricing?.benchmarked_market || 'APMC'}</span>
+          </div>
+        </div>
+      `;
+    });
+    mHtml += `</div>`;
+    mandiDiv.innerHTML = mHtml;
+  } else {
+    renderMandiRates(p.district);
+  }
 
   // TAB 5: Official Government Letter
   const totalSqm = p.total_acres * 4046.86;
   const pGrant = pondSub ? pondSub.subsidy_amount_inr : 150000;
-  renderOfficialApplicationLetter(p.district, p.taluka, p.total_acres, p.gunthas, totalSqm, s.soil.name_mr, aq.rock_formation, pond.dimensions.top_length_m, pond.dimensions.top_width_m, pond.dimensions.depth_m, lenFt, widFt, depFt, pond.storage_capacity_m3, pond.costs.total_estimated_inr, pGrant, subs.total_potential_subsidy_inr, h.total_harvestable_runoff_m3, 3.2);
+  renderOfficialApplicationLetter(p.district, p.taluka, p.total_acres, p.gunthas, totalSqm, s.soil.name_mr, aq.rock_formation, pond.dimensions.top_length_m, pond.dimensions.top_width_m, pond.dimensions.depth_m, lenFt, widFt, depFt, pond.storage_capacity_m3, pond.costs.total_estimated_inr, pGrant, subs.total_potential_subsidy_inr, h.total_harvestable_runoff_m3, h.water_table_elevation_m || 3.2, p.water_source);
 }
 
 function renderDynamicCrops(season, acres, deficitPct) {
@@ -2538,7 +2631,28 @@ function switchTab(tabId, el) {
   if (el) el.classList.add('active');
 }
 
-function exportDossierReport() {
+async function exportDossierReport() {
+  if (CURRENT_DIAGNOSIS) {
+    try {
+      const res = await fetch(`${API_BASE}/api/farmer/export-dossier`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ diagnose_payload: CURRENT_DIAGNOSIS, language: CURRENT_LANG })
+      });
+      if (res.ok) {
+        const html = await res.text();
+        const win = window.open('', '_blank');
+        if (win) {
+          win.document.open();
+          win.document.write(html);
+          win.document.close();
+          return;
+        }
+      }
+    } catch (e) {
+      // Fallback to browser print
+    }
+  }
   window.print();
 }
 
